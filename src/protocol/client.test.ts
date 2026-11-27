@@ -245,6 +245,40 @@ describe('DawnProClient', () => {
     expect(mock.state.filter).toBe('Slow Roll-Off Low Latency');
   });
 
+  it('does not coalesce setVolume across queued setGain/setFilter/setLed commands', async () => {
+    vi.useFakeTimers();
+    const mock = new MockDawnProTransport({ gain: 'Low', volume: 5, volumeOnGainChange: 22 });
+    const client = new DawnProClient(mock, { delayMs: 100 });
+    const connectPromise = client.connect();
+    await vi.runAllTimersAsync();
+    await connectPromise;
+    mock.clearLog();
+
+    // Advance past pacing window so an earlier command starts immediately and stays in flight
+    await vi.advanceTimersByTimeAsync(150);
+    const inFlightRead = client.readSettings();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const order: string[] = [];
+    const pVolBefore = client.setVolume(10).then(() => {
+      order.push('vol:10');
+    });
+    const pGain = client.setGain('High').then((v) => {
+      order.push(`gain:${v}`);
+      return v;
+    });
+    const pVolAfter = client.setVolume(40).then(() => {
+      order.push('vol:40');
+    });
+
+    await vi.runAllTimersAsync();
+    await Promise.all([inFlightRead, pVolBefore, pGain, pVolAfter]);
+
+    expect(order).toEqual(['vol:10', 'gain:22', 'vol:40']);
+    expect(mock.state.gain).toBe('High');
+    expect(mock.state.volume).toBe(40);
+  });
+
   it('paces transfers with configured delayMs between every USB transfer', async () => {
     vi.useFakeTimers();
     const mock = new MockDawnProTransport();

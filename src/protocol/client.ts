@@ -75,13 +75,18 @@ export class DawnProClient {
   private queue: Promise<void> = Promise.resolve();
   private lastTransferAt: number | null = null;
   private pendingVolume: PendingVolumeBatch | null = null;
+  private readonly unstartedVolumeBatches = new Set<PendingVolumeBatch>();
 
   constructor(transport: UsbTransport, options: DawnProClientOptions = {}) {
     this.transport = transport;
     this.delayMs = options.delayMs ?? DEFAULT_TRANSFER_DELAY_MS;
   }
 
-  private enqueue<T>(task: () => Promise<T>): Promise<T> {
+  private enqueue<T>(task: () => Promise<T>, sealPendingVolume = true): Promise<T> {
+    if (sealPendingVolume) {
+      // Prevent subsequent setVolume calls from coalescing backward ahead of this command.
+      this.pendingVolume = null;
+    }
     const run = this.queue.then(task);
     // Keep the queue healthy even when an individual transfer fails.
     this.queue = run.then(
@@ -136,10 +141,11 @@ export class DawnProClient {
     await this.sendOut(CMD_READ_VOLUME);
   }
 
-  private async flushPendingVolume(): Promise<void> {
-    const batch = this.pendingVolume;
-    this.pendingVolume = null;
-    if (!batch) {
+  private async flushPendingVolume(batch: PendingVolumeBatch): Promise<void> {
+    if (this.pendingVolume === batch) {
+      this.pendingVolume = null;
+    }
+    if (!this.unstartedVolumeBatches.delete(batch)) {
       return;
     }
     try {
@@ -164,13 +170,15 @@ export class DawnProClient {
   }
 
   async disconnect(): Promise<void> {
-    const pending = this.pendingVolume;
     this.pendingVolume = null;
-    if (pending) {
+    if (this.unstartedVolumeBatches.size > 0) {
       const error = new DawnProError('disconnected', 'The Dawn Pro was disconnected.');
-      for (const waiter of pending.waiters) {
-        waiter.reject(error);
+      for (const batch of this.unstartedVolumeBatches) {
+        for (const waiter of batch.waiters) {
+          waiter.reject(error);
+        }
       }
+      this.unstartedVolumeBatches.clear();
     }
     await this.enqueue(async () => {
       await this.transport.close();
@@ -214,11 +222,13 @@ export class DawnProClient {
         this.pendingVolume.waiters.push({ resolve, reject });
         return;
       }
-      this.pendingVolume = {
+      const batch: PendingVolumeBatch = {
         level: targetLevel,
         waiters: [{ resolve, reject }],
       };
-      void this.enqueue(() => this.flushPendingVolume());
+      this.pendingVolume = batch;
+      this.unstartedVolumeBatches.add(batch);
+      void this.enqueue(() => this.flushPendingVolume(batch), false);
     });
   }
 
