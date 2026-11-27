@@ -1,5 +1,12 @@
+import { useState } from 'react';
 import { AlertCircle, HelpCircle, Usb, X } from 'lucide-react';
 import { ControlPanel } from './components/ControlPanel';
+import {
+  DisclaimerModal,
+  SOURCE_REPO_URL,
+  hasAcknowledgedDisclaimer,
+  persistDisclaimerAcknowledgment,
+} from './components/DisclaimerModal';
 import { HeaderBar } from './components/HeaderBar';
 import { PresetsPanel } from './components/PresetsPanel';
 import { SetupHelpModal } from './components/SetupHelpModal';
@@ -57,6 +64,19 @@ export default function App(props: AppProps) {
     exportPresets,
     importPresets,
   } = dawnPro;
+
+  const [disclaimerAcknowledged, setDisclaimerAcknowledged] = useState<boolean>(() =>
+    hasAcknowledgedDisclaimer()
+  );
+  const [showDisclaimer, setShowDisclaimer] = useState<boolean>(
+    () => !hasAcknowledgedDisclaimer()
+  );
+
+  const handleAcceptDisclaimer = () => {
+    persistDisclaimerAcknowledgment();
+    setDisclaimerAcknowledged(true);
+    setShowDisclaimer(false);
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#111111] text-[#f2f2f2]">
@@ -194,15 +214,39 @@ export default function App(props: AppProps) {
         />
       </main>
 
-      <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-6 text-[13px] text-[#949494] sm:px-6">
+      <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-6 text-[13px] text-[#949494] sm:px-6">
         <span>DawnPro Web · Direct CS43131 hardware controller</span>
-        <span className="font-mono">Settings persist on device</span>
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="font-mono">Settings persist on device</span>
+          <button
+            type="button"
+            onClick={() => setShowDisclaimer(true)}
+            className="cursor-pointer text-[#d6d6d6] underline decoration-white/25 underline-offset-4 transition-colors duration-150 hover:text-[#f2f2f2] hover:decoration-[#a08672]"
+          >
+            Disclaimer
+          </button>
+          <a
+            href={SOURCE_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#d6d6d6] underline decoration-white/25 underline-offset-4 transition-colors duration-150 hover:text-[#f2f2f2] hover:decoration-[#a08672]"
+          >
+            GitHub
+          </a>
+        </div>
       </footer>
 
       <SetupHelpModal
         open={showSetupHelp}
         onClose={() => setShowSetupHelp(false)}
         errorCode={error?.code ?? null}
+      />
+
+      <DisclaimerModal
+        open={showDisclaimer}
+        canDismissWithoutAccept={disclaimerAcknowledged}
+        onAccept={handleAcceptDisclaimer}
+        onClose={() => setShowDisclaimer(false)}
       />
     </div>
   );

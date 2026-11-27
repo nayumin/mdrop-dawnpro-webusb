@@ -2,6 +2,9 @@
 
 A static, installable WebUSB PWA for controlling the **Moondrop Dawn Pro** (`0x2FC6:0xF06A`) DAC/AMP directly from your browser — inspired by [shaypower/DawnPro-GUI](https://github.com/shaypower/DawnPro-GUI).
 
+> [!WARNING]
+> **Read the source code before using:** Please read and understand how the code at [github.com/nayumin/mdrop-dawnpro-webusb](https://github.com/nayumin/mdrop-dawnpro-webusb) works (including the browser WebUSB control transfers and Windows `MI_02` WinUSB helper scripts) before connecting hardware or running any script. Use at your own risk — this software is provided as-is with no warranty, and the author is not responsible for any hardware, driver, system, or data issues related to using it.
+
 ## Features
 
 - **Hardware Volume (`0–60`):** Tactile rotary gauge, slider, step buttons, and keyboard control.

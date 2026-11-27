@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
+import { DISCLAIMER_STORAGE_KEY, SOURCE_REPO_URL } from './DisclaimerModal';
 import { DawnProError } from '../protocol/errors';
 import { MockDawnProTransport } from '../protocol/transport';
 import { STORAGE_KEY } from '../storage/presets';
@@ -26,8 +27,9 @@ describe('App integration', () => {
   const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 
   beforeEach(() => {
-    localStorage.clear();
     vi.restoreAllMocks();
+    localStorage.clear();
+    localStorage.setItem(DISCLAIMER_STORAGE_KEY, '1');
   });
 
   afterEach(() => {
@@ -496,5 +498,45 @@ describe('App integration', () => {
     expect(screen.getByText('Disconnected')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(/timed out/i);
     expect(screen.getByRole('button', { name: /open setup guide/i })).toBeInTheDocument();
+  });
+
+  it('shows first-visit source review disclaimer, persists acknowledgment, and can be reopened from footer', () => {
+    localStorage.removeItem(DISCLAIMER_STORAGE_KEY);
+
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/read the source code before using/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/not responsible/i)).toBeInTheDocument();
+
+    const repoLinks = within(dialog).getAllByRole('link');
+    expect(repoLinks.some((link) => link.getAttribute('href') === SOURCE_REPO_URL)).toBe(true);
+    expect(repoLinks.every((link) => link.getAttribute('target') === '_blank')).toBe(true);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /i understand, continue/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(localStorage.getItem(DISCLAIMER_STORAGE_KEY)).toBe('1');
+
+    // Reload / re-render stays dismissed
+    cleanup();
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Footer button reopens disclaimer
+    fireEvent.click(screen.getByRole('button', { name: /disclaimer/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('still dismisses disclaimer modal when localStorage.setItem throws', () => {
+    localStorage.removeItem(DISCLAIMER_STORAGE_KEY);
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /i understand, continue/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
