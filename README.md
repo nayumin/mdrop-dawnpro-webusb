@@ -60,10 +60,10 @@ The prebuilt `dawnpro-winusb.exe` statically links [pbatard/libwdi](https://gith
 **One-Line Revert (Administrator PowerShell, built-in tools only):**
 
 ```powershell
-Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\VID_2FC6&PID_F06A&MI_02\*' } | ForEach-Object { pnputil /remove-device $_.InstanceId }; pnputil /scan-devices
+Get-ChildItem "$env:SystemRoot\INF\oem*.inf" | Where-Object { ($t = Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue) -match 'VID_2FC6&PID_F06A&MI_02' -and $t -notmatch 'MI_00|CTUAC2' } | ForEach-Object { pnputil /delete-driver $_.Name /uninstall /force }; Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'USB\VID_2FC6&PID_F06A&MI_02\*' } | ForEach-Object { pnputil /remove-device $_.InstanceId }; pnputil /scan-devices
 ```
 
-Or uninstall Interface 2 under *Universal Serial Bus devices* in Device Manager and replug to restore `HidUsb`.
+Or uninstall Interface 2 under *Universal Serial Bus devices* in Device Manager, check **Attempt to remove the driver for this device** (Windows 11) / **Delete the driver software for this device** (Windows 10), and replug to restore `HidUsb` (without removing the driver package, Windows rebinds the cached `WinUSB` driver on replug).
 
 ### Linux (`udev` Rule)
 

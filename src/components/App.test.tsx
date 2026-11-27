@@ -270,7 +270,7 @@ describe('App integration', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getAllByText(/MI_02/i).length).toBeGreaterThan(0);
     expect(within(dialog).getAllByText(/2FC6 F06A 02/i).length).toBeGreaterThan(0);
-    expect(within(dialog).getByText(/CTUAC2/i)).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/CTUAC2/i).length).toBeGreaterThan(0);
     expect(within(dialog).getByText(/usbccgp/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/Device Manager/i)).toBeInTheDocument();
 
@@ -428,7 +428,10 @@ describe('App integration', () => {
     fireEvent.click(within(dialog).getByRole('tab', { name: /windows/i }));
 
     expect(within(dialog).getByText(/irm https:\/\/mdrop\.nayu\.moe\/setup\.ps1 \| iex/i)).toBeInTheDocument();
-    expect(within(dialog).getByText(/pnputil \/remove-device/i)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('& ([scriptblock]::Create((irm https://mdrop.nayu.moe/setup.ps1))) -Revert')
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/Attempt to remove the driver for this device/i)).toBeInTheDocument();
 
     // Unavailable clipboard must not show Copied
     await act(async () => {
@@ -451,7 +454,9 @@ describe('App integration', () => {
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: /copy revert command/i }));
     });
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('pnputil /remove-device'));
+    expect(writeText).toHaveBeenCalledWith(
+      '& ([scriptblock]::Create((irm https://mdrop.nayu.moe/setup.ps1))) -Revert'
+    );
     expect(within(dialog).getAllByText('Copied')).toHaveLength(1);
   });
 

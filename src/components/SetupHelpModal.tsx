@@ -18,8 +18,7 @@ const SETUP_SCRIPT_URL =
   (import.meta.env.VITE_SETUP_SCRIPT_URL as string | undefined)?.trim() ||
   'https://mdrop.nayu.moe/setup.ps1';
 const WINDOWS_SETUP_CMD = `irm ${SETUP_SCRIPT_URL} | iex`;
-const WINDOWS_REVERT_CMD =
-  "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\\VID_2FC6&PID_F06A&MI_02\\*' } | ForEach-Object { pnputil /remove-device $_.InstanceId }; pnputil /scan-devices";
+const WINDOWS_REVERT_CMD = `& ([scriptblock]::Create((irm ${SETUP_SCRIPT_URL}))) -Revert`;
 
 function detectDefaultTab(): SetupTab {
   if (typeof navigator === 'undefined') {
@@ -284,8 +283,9 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
             <div className="space-y-3 border-t border-line pt-4 text-[13px] text-ink-secondary">
               <h3 className="text-sm font-medium text-ink">Revert to stock Windows driver</h3>
               <p>
-                Run this one-liner in an <strong className="text-ink">Administrator PowerShell</strong>{' '}
-                (built-in Windows tools only):
+                Run in PowerShell — auto-elevates via UAC, removes the{' '}
+                <code className="font-mono text-ink">MI_02</code> WinUSB driver package from the Driver
+                Store, and restores stock <code className="font-mono text-ink">HidUsb</code>:
               </p>
               <div className="flex flex-col items-stretch gap-2.5 rounded-lg border border-line bg-ground p-3 sm:flex-row sm:items-center sm:justify-between">
                 <code className="min-w-0 flex-1 break-words font-mono text-[13px] text-action-soft select-all">
@@ -314,8 +314,17 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                 <strong className="text-ink-secondary">Universal Serial Bus devices</strong> → confirm{' '}
                 <code className="font-mono text-ink-secondary">MI_02</code> under{' '}
                 <em>Details → Hardware Ids</em> →{' '}
-                <strong className="text-ink-secondary">Uninstall device</strong> → unplug and replug to
-                restore <code className="font-mono text-ink-secondary">HidUsb</code>.
+                <strong className="text-ink-secondary">Uninstall device</strong> → check{' '}
+                <strong className="text-ink-secondary">
+                  Attempt to remove the driver for this device
+                </strong>{' '}
+                (Windows 11) /{' '}
+                <strong className="text-ink-secondary">
+                  Delete the driver software for this device
+                </strong>{' '}
+                (Windows 10) → unplug and replug to restore{' '}
+                <code className="font-mono text-ink-secondary">HidUsb</code> (otherwise Windows will
+                rebind the cached <code className="font-mono text-ink-secondary">WinUSB</code> package).
               </p>
             </div>
           </div>
