@@ -3,7 +3,5 @@ dist/
 dev-dist/
 .vite/
 coverage/
-.superpowers/
-.worktrees/
 *.local
 tools/dawnpro-winusb/.build/
