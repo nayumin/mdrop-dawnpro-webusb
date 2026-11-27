@@ -162,7 +162,7 @@ export function PresetsPanel({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
           <button
             type="button"
             onClick={handleExport}
@@ -318,12 +318,12 @@ export function PresetsPanel({
                   </div>
                 </div>
 
-                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0 sm:items-center">
                   <button
                     type="button"
                     disabled={controlsDisabled}
                     onClick={() => void onApply(preset, includeVolume)}
-                    className="dp-btn border-action/45 bg-action/15 px-3 text-[13px] font-semibold text-ink hover:border-action hover:bg-action/25"
+                    className="dp-btn gap-1.5 border-action/45 bg-action/15 px-2.5 text-[13px] font-semibold text-ink hover:border-action hover:bg-action/25 sm:gap-2 sm:px-3"
                   >
                     <Play className="h-3.5 w-3.5" aria-hidden="true" />
                     Apply
@@ -331,7 +331,7 @@ export function PresetsPanel({
                   <button
                     type="button"
                     onClick={() => startRename(preset)}
-                    className="dp-btn dp-btn-secondary px-3 text-[13px]"
+                    className="dp-btn dp-btn-secondary gap-1.5 px-2.5 text-[13px] sm:gap-2 sm:px-3"
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     Rename
@@ -339,7 +339,7 @@ export function PresetsPanel({
                   <button
                     type="button"
                     onClick={() => handleDelete(preset.id)}
-                    className="dp-btn dp-btn-danger px-3 text-[13px]"
+                    className="dp-btn dp-btn-danger gap-1.5 px-2.5 text-[13px] sm:gap-2 sm:px-3"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Delete

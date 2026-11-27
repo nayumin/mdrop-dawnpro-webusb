@@ -68,7 +68,7 @@ export function DisclaimerModal({
         aria-modal="true"
         aria-labelledby="disclaimer-title"
         aria-describedby="disclaimer-body"
-        className="dp-enter max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line-strong bg-surface p-6 text-ink-secondary focus:outline-none"
+        className="dp-enter dp-scroll max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line-strong bg-surface p-6 text-ink-secondary focus:outline-none"
       >
         <div className="flex items-start gap-3 border-b border-line pb-4">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warn" aria-hidden="true" />

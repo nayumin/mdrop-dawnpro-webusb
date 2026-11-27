@@ -129,10 +129,30 @@
   font-weight: 600;
 }
 
+@layer components {
 .dp-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 1rem;
+}
+
+.dp-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+.dp-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.dp-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dp-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-line-strong);
+  border-radius: 9999px;
 }
 
 .dp-btn {
@@ -210,6 +230,7 @@
     background-color: rgba(212, 122, 122, 0.18);
     border-color: rgba(212, 122, 122, 0.48);
   }
+}
 }
 
 @keyframes dp-enter {

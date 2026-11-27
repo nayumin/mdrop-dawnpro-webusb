@@ -182,10 +182,10 @@ export function ControlPanel({
                   aria-pressed={selected}
                   disabled={disabled}
                   onClick={() => onFilterChange(filter)}
-                  className={`flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-3.5 py-3 text-left transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
+                  className={`flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-4 rounded-lg border px-3.5 py-3 text-left transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
                     selected
-                      ? 'bg-action/12 text-ink'
-                      : 'text-ink hover:bg-surface-hover'
+                      ? 'border-action/45 bg-action/12 text-ink'
+                      : 'border-transparent text-ink hover:bg-surface-hover'
                   }`}
                 >
                   <div className="min-w-0">

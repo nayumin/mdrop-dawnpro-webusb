@@ -85,14 +85,14 @@ export function HeaderBar({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {status === 'connected' ? (
             <>
               <button
                 type="button"
                 onClick={onSync}
                 disabled={isBusy}
-                className="dp-btn dp-btn-secondary"
+                className="dp-btn dp-btn-secondary px-3 sm:px-4"
               >
                 <RefreshCw
                   className={`h-4 w-4 ${isBusy ? 'motion-safe:animate-spin' : ''}`}
@@ -104,7 +104,7 @@ export function HeaderBar({
                 type="button"
                 onClick={onDisconnect}
                 disabled={isBusy}
-                className="dp-btn dp-btn-danger"
+                className="dp-btn dp-btn-danger px-3 sm:px-4"
               >
                 <Unplug className="h-4 w-4" aria-hidden="true" />
                 Disconnect
@@ -125,7 +125,7 @@ export function HeaderBar({
           <button
             type="button"
             onClick={onOpenHelp}
-            className="dp-btn dp-btn-secondary"
+            className="dp-btn dp-btn-secondary px-3 sm:px-4"
           >
             <HelpCircle className="h-4 w-4 text-muted" aria-hidden="true" />
             Setup Help

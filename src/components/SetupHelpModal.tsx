@@ -134,7 +134,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
         role="dialog"
         aria-modal="true"
         aria-labelledby="setup-help-title"
-        className="dp-enter max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line-strong bg-surface p-5 text-ink-secondary focus:outline-none sm:p-6"
+        className="dp-enter dp-scroll max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line-strong bg-surface p-5 text-ink-secondary focus:outline-none sm:p-6"
       >
         <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
           <div className="flex items-center gap-3">
@@ -244,7 +244,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                 required):
               </p>
               <div className="flex flex-col items-stretch gap-2.5 rounded-lg border border-line bg-ground p-3 sm:flex-row sm:items-center sm:justify-between">
-                <code className="overflow-x-auto font-mono text-[13px] text-action-soft">
+                <code className="min-w-0 flex-1 break-words font-mono text-[13px] text-action-soft select-all">
                   {WINDOWS_SETUP_CMD}
                 </code>
                 <button
@@ -288,7 +288,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                 (built-in Windows tools only):
               </p>
               <div className="flex flex-col items-stretch gap-2.5 rounded-lg border border-line bg-ground p-3 sm:flex-row sm:items-center sm:justify-between">
-                <code className="overflow-x-auto font-mono text-[13px] text-action-soft">
+                <code className="min-w-0 flex-1 break-words font-mono text-[13px] text-action-soft select-all">
                   {WINDOWS_REVERT_CMD}
                 </code>
                 <button
@@ -340,7 +340,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
               </p>
 
               <div className="flex flex-col items-stretch gap-2.5 rounded-lg border border-line bg-ground p-3 sm:flex-row sm:items-center sm:justify-between">
-                <code className="overflow-x-auto font-mono text-[13px] text-ok-ink">
+                <code className="min-w-0 flex-1 break-words font-mono text-[13px] text-ok-ink select-all">
                   {UDEV_RULE}
                 </code>
                 <button
@@ -367,7 +367,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
               <h3 className="text-sm font-medium text-ink">Reload udev rules</h3>
               <p>Run the following command, then unplug and replug your Dawn Pro:</p>
               <div className="flex flex-col items-stretch gap-2.5 rounded-lg border border-line bg-ground p-3 sm:flex-row sm:items-center sm:justify-between">
-                <code className="overflow-x-auto font-mono text-[13px] text-action-soft">
+                <code className="min-w-0 flex-1 break-words font-mono text-[13px] text-action-soft select-all">
                   {UDEV_RELOAD_CMD}
                 </code>
                 <button

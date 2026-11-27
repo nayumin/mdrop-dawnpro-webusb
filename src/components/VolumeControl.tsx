@@ -107,83 +107,80 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
         </div>
       </div>
 
-      {/* 60-Step Calibrated Hardware Meter */}
-      <div className="mt-6">
-        <svg
-          viewBox="0 0 600 40"
-          preserveAspectRatio="none"
-          className="h-10 w-full"
-          aria-hidden="true"
-        >
-          {Array.from({ length: TOTAL_STEPS }, (_, index) => {
-            const step = index + 1;
-            const isMajor = index === 0 || step % 15 === 0;
-            const isMid = step % 5 === 0;
-            const height = isMajor ? 36 : isMid ? 30 : 24;
-            const y = 40 - height;
-            const isLit = index < safeVolume;
-            return (
-              <rect
-                key={step}
-                x={index * 10 + 3}
-                y={y}
-                width={4}
-                height={height}
-                fill={isLit ? 'var(--color-action)' : 'var(--color-line-strong)'}
-              />
-            );
-          })}
-        </svg>
-
-        <div
-          className="mt-2 flex items-center justify-between font-mono text-[13px] tabular-nums text-muted"
-          aria-hidden="true"
-        >
-          {SCALE_MARKS.map((mark) => (
-            <span key={mark}>{mark}</span>
-          ))}
-        </div>
-      </div>
-
-      {/* Accessible Slider & Step Controls */}
-      <div className="mt-4 space-y-2.5">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => handleStep(-1)}
-            disabled={disabled || safeVolume <= VOLUME_MIN}
-            aria-label="Decrease volume"
-            className="dp-btn dp-btn-secondary h-11 w-11 shrink-0 p-0"
+      {/* 60-Step Calibrated Hardware Meter Aligned Over Fader Track */}
+      <div className="mt-6 grid grid-cols-[44px_1fr_44px] items-center gap-x-3 gap-y-2">
+        <div className="col-start-2 px-1.5">
+          <svg
+            viewBox="0 0 600 38"
+            preserveAspectRatio="none"
+            className="h-9 w-full"
+            aria-hidden="true"
           >
-            <Minus className="h-4 w-4" aria-hidden="true" />
-          </button>
+            {Array.from({ length: TOTAL_STEPS }, (_, index) => {
+              const step = index + 1;
+              const isMajor = index === 0 || step % 15 === 0;
+              const isMid = step % 5 === 0;
+              const height = isMajor ? 34 : isMid ? 28 : 22;
+              const y = 38 - height;
+              const isLit = index < safeVolume;
+              return (
+                <rect
+                  key={step}
+                  x={index * 10 + 3}
+                  y={y}
+                  width={4}
+                  height={height}
+                  fill={isLit ? 'var(--color-action)' : 'var(--color-line-strong)'}
+                />
+              );
+            })}
+          </svg>
 
-          <input
-            id="dawnpro-volume-slider"
-            type="range"
-            min={VOLUME_MIN}
-            max={VOLUME_MAX}
-            step={1}
-            value={safeVolume}
-            disabled={disabled}
-            aria-label="Hardware volume"
-            onChange={(e) => onChange(clampVolume(Number(e.target.value)))}
-            onKeyDown={handleKeyDown}
-            className="dawnpro-slider h-11 w-full cursor-pointer rounded-full bg-transparent disabled:cursor-not-allowed disabled:opacity-45"
-          />
-
-          <button
-            type="button"
-            onClick={() => handleStep(1)}
-            disabled={disabled || safeVolume >= VOLUME_MAX}
-            aria-label="Increase volume"
-            className="dp-btn dp-btn-secondary h-11 w-11 shrink-0 p-0"
+          <div
+            className="mt-1.5 flex items-center justify-between font-mono text-[13px] tabular-nums text-muted"
+            aria-hidden="true"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-          </button>
+            {SCALE_MARKS.map((mark) => (
+              <span key={mark}>{mark}</span>
+            ))}
+          </div>
         </div>
 
-        <p className="text-[13px] text-muted">
+        <button
+          type="button"
+          onClick={() => handleStep(-1)}
+          disabled={disabled || safeVolume <= VOLUME_MIN}
+          aria-label="Decrease volume"
+          className="dp-btn dp-btn-secondary col-start-1 row-start-2 h-11 w-11 p-0"
+        >
+          <Minus className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <input
+          id="dawnpro-volume-slider"
+          type="range"
+          min={VOLUME_MIN}
+          max={VOLUME_MAX}
+          step={1}
+          value={safeVolume}
+          disabled={disabled}
+          aria-label="Hardware volume"
+          onChange={(e) => onChange(clampVolume(Number(e.target.value)))}
+          onKeyDown={handleKeyDown}
+          className="dawnpro-slider col-start-2 row-start-2 h-11 w-full cursor-pointer rounded-full bg-transparent disabled:cursor-not-allowed disabled:opacity-45"
+        />
+
+        <button
+          type="button"
+          onClick={() => handleStep(1)}
+          disabled={disabled || safeVolume >= VOLUME_MAX}
+          aria-label="Increase volume"
+          className="dp-btn dp-btn-secondary col-start-3 row-start-2 h-11 w-11 p-0"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <p className="col-span-3 text-[13px] text-muted sm:col-span-1 sm:col-start-2">
           Use slider, −/+ buttons, or Arrow, Page, Home, and End keys
         </p>
       </div>
