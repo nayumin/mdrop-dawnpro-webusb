@@ -183,13 +183,13 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
             aria-controls="setup-panel-windows"
             tabIndex={activeTab === 'windows' ? 0 : -1}
             onClick={() => setActiveTab('windows')}
-            className={`min-h-[44px] cursor-pointer rounded-lg px-3 py-2 text-[13px] font-medium transition duration-150 ${
+            className={`min-h-[44px] cursor-pointer whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-medium transition duration-150 ${
               activeTab === 'windows'
                 ? 'bg-action font-semibold text-action-ink'
                 : 'text-muted hover:text-ink'
             }`}
           >
-            Windows (Zadig MI_02)
+            Windows (MI_02)
           </button>
           <button
             ref={linuxTabRef}
@@ -200,13 +200,13 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
             aria-controls="setup-panel-linux"
             tabIndex={activeTab === 'linux' ? 0 : -1}
             onClick={() => setActiveTab('linux')}
-            className={`min-h-[44px] cursor-pointer rounded-lg px-3 py-2 text-[13px] font-medium transition duration-150 ${
+            className={`min-h-[44px] cursor-pointer whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-medium transition duration-150 ${
               activeTab === 'linux'
                 ? 'bg-action font-semibold text-action-ink'
                 : 'text-muted hover:text-ink'
             }`}
           >
-            Linux (udev rules)
+            Linux (udev)
           </button>
         </div>
 

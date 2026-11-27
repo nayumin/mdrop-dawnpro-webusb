@@ -51,10 +51,10 @@ export function ControlPanel({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
         {/* Gain Stage */}
-        <section aria-labelledby="gain-heading" className="dp-card p-6">
-          <div className="flex items-center justify-between gap-2">
+        <section aria-labelledby="gain-heading" className="dp-card p-6 md:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Gauge className="h-4 w-4 text-action" aria-hidden="true" />
               <h2
@@ -64,7 +64,9 @@ export function ControlPanel({
                 Gain stage
               </h2>
             </div>
-            <span className="font-mono text-[13px] text-action">{state.gain}</span>
+            <span className="font-mono text-[13px] whitespace-nowrap text-action">
+              {state.gain}
+            </span>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-2.5" role="group" aria-label="Gain mode">
@@ -77,7 +79,7 @@ export function ControlPanel({
                   aria-pressed={selected}
                   disabled={disabled}
                   onClick={() => onGainChange(option)}
-                  className={`min-h-[44px] cursor-pointer rounded-lg border px-3.5 py-2.5 text-sm font-medium transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
+                  className={`min-h-[44px] cursor-pointer whitespace-nowrap rounded-lg border px-4 py-2.5 text-sm font-medium transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
                     selected
                       ? 'border-action bg-action/15 text-ink'
                       : 'border-line-strong bg-surface-subtle text-ink-secondary hover:border-ink/30 hover:text-ink'
@@ -94,8 +96,8 @@ export function ControlPanel({
         </section>
 
         {/* LED Indicator */}
-        <section aria-labelledby="led-heading" className="dp-card p-6">
-          <div className="flex items-center justify-between gap-2">
+        <section aria-labelledby="led-heading" className="dp-card p-6 md:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Lightbulb className="h-4 w-4 text-action" aria-hidden="true" />
               <h2
@@ -105,7 +107,7 @@ export function ControlPanel({
                 LED status
               </h2>
             </div>
-            <span className="inline-flex items-center gap-2 font-mono text-[13px] text-ink-secondary">
+            <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-mono text-[13px] text-ink-secondary">
               <span
                 data-testid="led-indicator-dot"
                 className={`h-2.5 w-2.5 rounded-full transition-colors ${activeLedMeta.dotClass}`}
@@ -115,7 +117,11 @@ export function ControlPanel({
             </span>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2" role="group" aria-label="LED mode">
+          <div
+            className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+            role="group"
+            aria-label="LED mode"
+          >
             {LED_OPTIONS.map((option) => {
               const selected = state.led === option;
               const indicator = LED_INDICATOR_STYLES[option];
@@ -126,17 +132,17 @@ export function ControlPanel({
                   aria-pressed={selected}
                   disabled={disabled}
                   onClick={() => onLedChange(option)}
-                  className={`flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-center transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
+                  className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2.5 text-[13px] font-medium transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
                     selected
                       ? 'border-action bg-action/15 text-ink'
                       : 'border-line-strong bg-surface-subtle text-ink-secondary hover:border-ink/30 hover:text-ink'
                   }`}
                 >
                   <span
-                    className={`h-2 w-2 rounded-full ${indicator.dotClass}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${indicator.dotClass}`}
                     aria-hidden="true"
                   />
-                  <span className="text-[13px] font-medium leading-tight">{option}</span>
+                  <span>{option}</span>
                 </button>
               );
             })}
@@ -149,7 +155,7 @@ export function ControlPanel({
 
       {/* DAC Digital Filter */}
       <section aria-labelledby="filter-heading" className="dp-card p-6">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sliders className="h-4 w-4 text-action" aria-hidden="true" />
             <h2
@@ -163,35 +169,44 @@ export function ControlPanel({
         </div>
 
         <div
-          className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+          className="mt-3 divide-y divide-line"
           role="group"
           aria-label="DAC digital filter"
         >
           {FILTER_OPTIONS.map((filter) => {
             const selected = state.filter === filter;
             return (
-              <button
-                key={filter}
-                type="button"
-                aria-pressed={selected}
-                disabled={disabled}
-                onClick={() => onFilterChange(filter)}
-                className={`min-h-[44px] cursor-pointer rounded-xl border p-3.5 text-left transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
-                  selected
-                    ? 'border-action bg-action/12 text-ink'
-                    : 'border-line bg-surface-subtle text-ink hover:border-ink/25 hover:bg-surface-hover'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">{filter}</span>
-                  {selected && (
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-action" aria-hidden="true" />
-                  )}
-                </div>
-                <p className="mt-1 text-[13px] leading-relaxed text-muted">
-                  {FILTER_HINTS[filter]}
-                </p>
-              </button>
+              <div key={filter} className="py-1.5 first:pt-0 last:pb-0">
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={disabled}
+                  onClick={() => onFilterChange(filter)}
+                  className={`flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-3.5 py-3 text-left transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
+                    selected
+                      ? 'bg-action/12 text-ink'
+                      : 'text-ink hover:bg-surface-hover'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <span className="block text-sm font-medium">{filter}</span>
+                    <span className="mt-0.5 block text-[13px] leading-relaxed text-muted">
+                      {FILTER_HINTS[filter]}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    {selected && (
+                      <span className="font-mono text-[13px] text-action-soft">Active</span>
+                    )}
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${
+                        selected ? 'bg-action' : 'border border-line-strong'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </button>
+              </div>
             );
           })}
         </div>

@@ -185,19 +185,15 @@ export default function App(props: AppProps) {
         )}
 
         {status === 'connected' && state && (
-          <div className="dp-enter grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <VolumeControl volume={state.volume} disabled={isBusy} onChange={setVolume} />
-            </div>
-            <div className="lg:col-span-7">
-              <ControlPanel
-                state={state}
-                disabled={isBusy}
-                onGainChange={(gain) => void setGain(gain)}
-                onFilterChange={(filter) => void setFilter(filter)}
-                onLedChange={(led) => void setLed(led)}
-              />
-            </div>
+          <div className="dp-enter flex flex-col gap-6">
+            <VolumeControl volume={state.volume} disabled={isBusy} onChange={setVolume} />
+            <ControlPanel
+              state={state}
+              disabled={isBusy}
+              onGainChange={(gain) => void setGain(gain)}
+              onFilterChange={(filter) => void setFilter(filter)}
+              onLedChange={(led) => void setLed(led)}
+            />
           </div>
         )}
 

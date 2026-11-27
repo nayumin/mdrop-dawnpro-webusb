@@ -83,10 +83,10 @@ describe('App integration', () => {
 
     const slider = screen.getByRole('slider', { name: /hardware volume/i });
     fireEvent.change(slider, { target: { value: '30' } });
-    await waitFor(() => expect(screen.getByText('30')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('30', { selector: 'output' })).toBeInTheDocument());
 
     fireEvent.keyDown(slider, { key: 'Home' });
-    await waitFor(() => expect(screen.getByText('0')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('0', { selector: 'output' })).toBeInTheDocument());
 
     // ControlPanel: Gain toggle
     fireEvent.click(screen.getByRole('button', { name: /high gain/i }));

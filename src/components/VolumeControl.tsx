@@ -8,10 +8,8 @@ export interface VolumeControlProps {
   onChange: (level: number) => void;
 }
 
-const ARC_RADIUS = 84;
-const ARC_CIRCUMFERENCE = 2 * Math.PI * ARC_RADIUS;
-const ARC_SWEEP = 270;
-const ARC_LENGTH = ARC_CIRCUMFERENCE * (ARC_SWEEP / 360);
+const TOTAL_STEPS = VOLUME_MAX - VOLUME_MIN;
+const SCALE_MARKS = [0, 15, 30, 45, 60] as const;
 
 function clampVolume(level: number): number {
   if (!Number.isFinite(level)) {
@@ -22,8 +20,7 @@ function clampVolume(level: number): number {
 
 export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps) {
   const safeVolume = clampVolume(volume);
-  const ratio = (safeVolume - VOLUME_MIN) / (VOLUME_MAX - VOLUME_MIN);
-  const filledLength = ARC_LENGTH * ratio;
+  const ratio = (safeVolume - VOLUME_MIN) / TOTAL_STEPS;
   const percent = Math.round(ratio * 100);
 
   const handleStep = (delta: number) => {
@@ -78,69 +75,78 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
   return (
     <section
       aria-labelledby="volume-control-heading"
-      className="dp-card flex h-full flex-col justify-between p-6"
+      className="dp-card p-6 sm:p-7"
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Volume2 className="h-4 w-4 text-action" aria-hidden="true" />
-          <h2
-            id="volume-control-heading"
-            className="text-[15px] font-medium tracking-[-0.01em] text-ink"
-          >
-            Hardware volume
-          </h2>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Volume2 className="h-4 w-4 text-action" aria-hidden="true" />
+            <h2
+              id="volume-control-heading"
+              className="text-[15px] font-medium tracking-[-0.01em] text-ink"
+            >
+              Hardware volume
+            </h2>
+          </div>
+          <p className="text-[13px] text-muted">
+            60-step CS43131 hardware attenuator
+          </p>
         </div>
-        <span className="font-mono text-[13px] tabular-nums text-muted">
-          {percent}% · {VOLUME_MIN}–{VOLUME_MAX}
-        </span>
+
+        <div className="flex items-baseline gap-2.5">
+          <output
+            htmlFor="dawnpro-volume-slider"
+            className="font-mono text-4xl font-medium tabular-nums tracking-[-0.04em] text-ink sm:text-5xl"
+          >
+            {safeVolume}
+          </output>
+          <span className="font-mono text-base tabular-nums text-muted">/ {VOLUME_MAX}</span>
+          <span className="rounded-md border border-action/30 bg-action/12 px-2 py-0.5 font-mono text-[13px] tabular-nums text-action-soft">
+            {percent}%
+          </span>
+        </div>
       </div>
 
-      {/* Architectural 270° Rotary Arc */}
-      <div className="my-6 flex items-center justify-center">
-        <div className="relative flex h-52 w-52 items-center justify-center">
-          <svg
-            viewBox="0 0 200 200"
-            className="h-full w-full -rotate-[225deg]"
-            aria-hidden="true"
-          >
-            <circle
-              cx="100"
-              cy="100"
-              r={ARC_RADIUS}
-              fill="none"
-              stroke="var(--color-line)"
-              strokeWidth="7"
-              strokeLinecap="round"
-              strokeDasharray={`${ARC_LENGTH} ${ARC_CIRCUMFERENCE}`}
-            />
-            <circle
-              cx="100"
-              cy="100"
-              r={ARC_RADIUS}
-              fill="none"
-              stroke="var(--color-action)"
-              strokeWidth="7"
-              strokeLinecap="round"
-              strokeDasharray={`${filledLength} ${ARC_CIRCUMFERENCE}`}
-              className="transition-[stroke-dasharray] duration-100 motion-reduce:transition-none"
-            />
-          </svg>
+      {/* 60-Step Calibrated Hardware Meter */}
+      <div className="mt-6">
+        <svg
+          viewBox="0 0 600 40"
+          preserveAspectRatio="none"
+          className="h-10 w-full"
+          aria-hidden="true"
+        >
+          {Array.from({ length: TOTAL_STEPS }, (_, index) => {
+            const step = index + 1;
+            const isMajor = index === 0 || step % 15 === 0;
+            const isMid = step % 5 === 0;
+            const height = isMajor ? 36 : isMid ? 30 : 24;
+            const y = 40 - height;
+            const isLit = index < safeVolume;
+            return (
+              <rect
+                key={step}
+                x={index * 10 + 3}
+                y={y}
+                width={4}
+                height={height}
+                fill={isLit ? 'var(--color-action)' : 'var(--color-line-strong)'}
+              />
+            );
+          })}
+        </svg>
 
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-[13px] font-medium text-muted">Level</span>
-            <output
-              htmlFor="dawnpro-volume-slider"
-              className="mt-0.5 font-mono text-5xl font-medium tabular-nums tracking-[-0.04em] text-ink"
-            >
-              {safeVolume}
-            </output>
-            <span className="mt-1 font-mono text-[13px] text-muted">/ {VOLUME_MAX}</span>
-          </div>
+        <div
+          className="mt-2 flex items-center justify-between font-mono text-[13px] tabular-nums text-muted"
+          aria-hidden="true"
+        >
+          {SCALE_MARKS.map((mark) => (
+            <span key={mark}>{mark}</span>
+          ))}
         </div>
       </div>
 
       {/* Accessible Slider & Step Controls */}
-      <div className="space-y-3">
+      <div className="mt-4 space-y-2.5">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -177,8 +183,8 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
           </button>
         </div>
 
-        <p className="text-center text-[13px] text-muted">
-          Slider, −/+ buttons, or Arrow, Page, Home, and End keys
+        <p className="text-[13px] text-muted">
+          Use slider, −/+ buttons, or Arrow, Page, Home, and End keys
         </p>
       </div>
     </section>
