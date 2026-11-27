@@ -434,4 +434,86 @@ describe('useDawnPro', () => {
     });
     expect(result.current.presets.map((p) => p.name)).toEqual(['Initial']);
   });
+
+  it('times out on Windows when transport.open() hangs, resets to disconnected, opens setup help, and allows retry', async () => {
+    const fakeDevice = {
+      vendorId: DAWN_PRO_VID,
+      productId: DAWN_PRO_PID,
+      productName: 'MOONDROP Dawn Pro',
+    } as USBDevice;
+    const usb = createFakeUsb([]);
+    usb.requestDevice.mockResolvedValue(fakeDevice);
+    const mock = new MockDawnProTransport({ volume: 24 });
+    let hangOpen = true;
+    const origOpen = mock.open.bind(mock);
+    vi.spyOn(mock, 'open').mockImplementation(() => {
+      if (hangOpen) {
+        return new Promise<void>(() => undefined);
+      }
+      return origOpen();
+    });
+    const closeSpy = vi.spyOn(mock, 'close');
+
+    const { result } = renderHook(() =>
+      useDawnPro({
+        usb: usb as unknown as USB,
+        createTransport: () => mock,
+        delayMs: 0,
+        connectTimeoutMs: 40,
+        isWindows: true,
+      })
+    );
+
+    await act(async () => {
+      await result.current.connect();
+    });
+
+    expect(result.current.status).toBe('disconnected');
+    expect(result.current.isBusy).toBe(false);
+    expect(result.current.error?.code).toBe('windows_driver_required');
+    expect(result.current.error?.message).toMatch(/timed out/i);
+    expect(result.current.showSetupHelp).toBe(true);
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    hangOpen = false;
+    await act(async () => {
+      await result.current.connect();
+    });
+    expect(result.current.status).toBe('connected');
+    expect(result.current.error).toBeNull();
+    expect(result.current.showSetupHelp).toBe(false);
+  });
+
+  it('times out with connect_timeout on non-Windows when controlTransferOut hangs during handshake', async () => {
+    const fakeDevice = {
+      vendorId: DAWN_PRO_VID,
+      productId: DAWN_PRO_PID,
+      productName: 'MOONDROP Dawn Pro',
+    } as USBDevice;
+    const usb = createFakeUsb([]);
+    usb.requestDevice.mockResolvedValue(fakeDevice);
+    const mock = new MockDawnProTransport();
+    vi.spyOn(mock, 'controlTransferOut').mockImplementation(() => new Promise<void>(() => undefined));
+    const closeSpy = vi.spyOn(mock, 'close');
+
+    const { result } = renderHook(() =>
+      useDawnPro({
+        usb: usb as unknown as USB,
+        createTransport: () => mock,
+        delayMs: 0,
+        connectTimeoutMs: 40,
+        isWindows: false,
+      })
+    );
+
+    await act(async () => {
+      await result.current.connect();
+    });
+
+    expect(result.current.status).toBe('disconnected');
+    expect(result.current.isBusy).toBe(false);
+    expect(result.current.error?.code).toBe('connect_timeout');
+    expect(result.current.showSetupHelp).toBe(false);
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+  });
 });

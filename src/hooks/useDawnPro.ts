@@ -10,7 +10,7 @@ import {
   type GainMode,
   type LedMode,
 } from '../protocol/constants';
-import { DawnProError, classifyWebUsbError } from '../protocol/errors';
+import { DawnProError, classifyWebUsbError, createConnectTimeoutError } from '../protocol/errors';
 import { WebUsbTransport, type UsbTransport } from '../protocol/transport';
 import {
   createPreset,
@@ -30,6 +30,8 @@ export interface UseDawnProOptions {
   usb?: USB;
   createTransport?: (device: USBDevice) => UsbTransport;
   delayMs?: number;
+  connectTimeoutMs?: number;
+  isWindows?: boolean;
 }
 
 export interface UseDawnProReturn {
@@ -58,6 +60,7 @@ export interface UseDawnProReturn {
 }
 
 const DEFAULT_DEVICE_NAME = 'MOONDROP Dawn Pro';
+export const DEFAULT_CONNECT_TIMEOUT_MS = 5000;
 
 function isDawnProDevice(device: USBDevice | null | undefined): device is USBDevice {
   return Boolean(
@@ -101,6 +104,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
   const clientRef = useRef<DawnProClient | null>(null);
   const activeDeviceRef = useRef<USBDevice | null>(null);
   const connectSessionRef = useRef<number>(0);
+  const connectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const createTransportRef = useRef<(device: USBDevice) => UsbTransport>(
     options?.createTransport ?? ((device) => new WebUsbTransport(device))
@@ -110,6 +114,19 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
 
   const delayMsRef = useRef<number | undefined>(options?.delayMs);
   delayMsRef.current = options?.delayMs;
+
+  const connectTimeoutMsRef = useRef<number | undefined>(options?.connectTimeoutMs);
+  connectTimeoutMsRef.current = options?.connectTimeoutMs;
+
+  const isWindowsRef = useRef<boolean | undefined>(options?.isWindows);
+  isWindowsRef.current = options?.isWindows;
+
+  const clearConnectTimer = useCallback(() => {
+    if (connectTimerRef.current !== null) {
+      clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = null;
+    }
+  }, []);
 
   const updateStatus = useCallback((next: ConnectionStatus) => {
     statusRef.current = next;
@@ -144,6 +161,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
 
   const transitionDisconnected = useCallback(
     (nextError: DawnProError | null) => {
+      clearConnectTimer();
       connectSessionRef.current += 1;
       const oldClient = clientRef.current;
       clientRef.current = null;
@@ -156,7 +174,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
       updateBusy(false);
       updateError(nextError);
     },
-    [usb, updateBusy, updateError, updateState, updateStatus]
+    [clearConnectTimer, usb, updateBusy, updateError, updateState, updateStatus]
   );
 
   const handleFailure = useCallback(
@@ -202,6 +220,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
 
   const connectToDevice = useCallback(
     async (device: USBDevice): Promise<void> => {
+      clearConnectTimer();
       const sessionId = ++connectSessionRef.current;
       const previousClient = clientRef.current;
       clientRef.current = null;
@@ -220,9 +239,27 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
 
       const transport = createTransportRef.current(device);
       const client = new DawnProClient(transport, { delayMs: delayMsRef.current });
+      const connectPromise = client.connect();
+      void connectPromise.catch(() => undefined);
+
+      const timeoutMs = connectTimeoutMsRef.current ?? DEFAULT_CONNECT_TIMEOUT_MS;
+      let timedOut = false;
 
       try {
-        const initialState = await client.connect();
+        const initialState =
+          timeoutMs > 0
+            ? await Promise.race([
+                connectPromise,
+                new Promise<never>((_, reject) => {
+                  connectTimerRef.current = setTimeout(() => {
+                    connectTimerRef.current = null;
+                    timedOut = true;
+                    reject(createConnectTimeoutError(isWindowsRef.current));
+                  }, timeoutMs);
+                }),
+              ])
+            : await connectPromise;
+
         if (!isMountedRef.current || sessionId !== connectSessionRef.current) {
           void client.disconnect().catch(() => undefined);
           return;
@@ -238,14 +275,21 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
         updateError(null);
         updateBusy(false);
       } catch (err) {
-        void client.disconnect().catch(() => undefined);
+        if (timedOut) {
+          void transport.close().catch(() => undefined);
+          void connectPromise.then(() => transport.close()).catch(() => undefined);
+        } else {
+          void client.disconnect().catch(() => undefined);
+        }
         if (!isMountedRef.current || sessionId !== connectSessionRef.current) {
           return;
         }
         handleFailure(err, 'open');
+      } finally {
+        clearConnectTimer();
       }
     },
-    [handleFailure, updateBusy, updateError, updateState, updateStatus]
+    [clearConnectTimer, handleFailure, updateBusy, updateError, updateState, updateStatus]
   );
 
   const sync = useCallback(async (): Promise<void> => {
@@ -334,6 +378,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
     return () => {
       effectCancelled = true;
       isMountedRef.current = false;
+      clearConnectTimer();
       connectSessionRef.current += 1;
       usb.removeEventListener('connect', handleUsbConnect);
       usb.removeEventListener('disconnect', handleUsbDisconnect);
@@ -345,7 +390,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
         void activeClient.disconnect().catch(() => undefined);
       }
     };
-  }, [connectToDevice, sync, transitionDisconnected, updateBusy, updateState, updateStatus, usb]);
+  }, [clearConnectTimer, connectToDevice, sync, transitionDisconnected, updateBusy, updateState, updateStatus, usb]);
 
   const clearError = useCallback(() => {
     updateError(null);
@@ -393,6 +438,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
   }, [connectToDevice, handleFailure, updateBusy, updateError, updateStatus, usb]);
 
   const disconnect = useCallback(async (): Promise<void> => {
+    clearConnectTimer();
     connectSessionRef.current += 1;
     const client = clientRef.current;
     clientRef.current = null;
@@ -408,7 +454,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
     updateState(null);
     updateBusy(false);
     updateError(null);
-  }, [updateBusy, updateError, updateState, updateStatus, usb]);
+  }, [clearConnectTimer, updateBusy, updateError, updateState, updateStatus, usb]);
 
   const setVolume = useCallback(
     (level: number): void => {

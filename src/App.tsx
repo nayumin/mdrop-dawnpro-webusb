@@ -11,6 +11,8 @@ export interface AppProps {
   usbOverride?: USB;
   createTransport?: (device: USBDevice) => UsbTransport;
   delayMs?: number;
+  connectTimeoutMs?: number;
+  isWindows?: boolean;
 }
 
 export default function App(props: AppProps) {
@@ -20,10 +22,14 @@ export default function App(props: AppProps) {
           usb: props.usbOverride,
           createTransport: props.createTransport,
           delayMs: props.delayMs,
+          connectTimeoutMs: props.connectTimeoutMs,
+          isWindows: props.isWindows,
         }
       : {
           createTransport: props.createTransport,
           delayMs: props.delayMs,
+          connectTimeoutMs: props.connectTimeoutMs,
+          isWindows: props.isWindows,
         }
   );
 
@@ -102,7 +108,7 @@ export default function App(props: AppProps) {
               <p className="text-sm leading-relaxed text-[#f2e2c4]">{error.message}</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {error.code === 'windows_driver_required' && (
+              {(error.code === 'windows_driver_required' || error.code === 'connect_timeout') && (
                 <button
                   type="button"
                   onClick={() => setShowSetupHelp(true)}

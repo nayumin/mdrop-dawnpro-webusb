@@ -474,4 +474,27 @@ describe('App integration', () => {
     await waitFor(() => expect(screen.getByText('Connected')).toBeInTheDocument());
     expect(screen.getAllByRole('main')).toHaveLength(1);
   });
+
+  it('times out when connecting to a hung Windows device and opens setup help dialog', async () => {
+    const fakeDevice = createFakeDevice();
+    const mock = new MockDawnProTransport();
+    vi.spyOn(mock, 'open').mockImplementation(() => new Promise<void>(() => undefined));
+    const fakeUsb = createFakeUsb([], async () => fakeDevice);
+
+    render(
+      <App
+        usbOverride={fakeUsb}
+        createTransport={() => mock}
+        delayMs={0}
+        connectTimeoutMs={40}
+        isWindows={true}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /connect dawn pro/i }));
+
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
+    expect(screen.getByText('Disconnected')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/timed out/i);
+    expect(screen.getByRole('button', { name: /open setup guide/i })).toBeInTheDocument();
+  });
 });

@@ -2,6 +2,7 @@ export type DawnProErrorCode =
   | 'unsupported_browser'
   | 'no_device_selected'
   | 'windows_driver_required'
+  | 'connect_timeout'
   | 'transfer_failed'
   | 'disconnected'
   | 'invalid_response';
@@ -22,11 +23,27 @@ export class DawnProError extends Error {
   }
 }
 
-function detectWindowsPlatform(): boolean {
+export function detectWindowsPlatform(): boolean {
   if (typeof navigator === 'undefined') {
     return false;
   }
   return /windows|win32|win64/i.test(navigator.userAgent ?? '');
+}
+
+/**
+ * Builds a platform-aware timeout error when device open or initial EP0 handshake stalls.
+ */
+export function createConnectTimeoutError(isWindows = detectWindowsPlatform()): DawnProError {
+  if (isWindows) {
+    return new DawnProError(
+      'windows_driver_required',
+      'Connection timed out. On Windows, install the WinUSB driver on Interface 2 (MI_02) using the setup script or Zadig, then try again.'
+    );
+  }
+  return new DawnProError(
+    'connect_timeout',
+    'Connection timed out. Unplug and replug your Dawn Pro, verify USB permissions (udev rules on Linux), and try again.'
+  );
 }
 
 function extractErrorDetails(error: unknown): { name: string; message: string } {
@@ -76,7 +93,7 @@ export function classifyWebUsbError(
   ) {
     return new DawnProError(
       'windows_driver_required',
-      'Windows could not access Dawn Pro interface MI_02. Replace only Interface 2 (MI_02) with WinUSB in Zadig.',
+      'Windows could not access Dawn Pro interface MI_02. Install WinUSB on Interface 2 (MI_02) using the setup script or Zadig.',
       error
     );
   }
