@@ -12,6 +12,7 @@ type SetupTab = 'windows' | 'linux';
 
 const UDEV_RULE = 'SUBSYSTEM=="usb", ATTRS{idVendor}=="2fc6", MODE="0666"';
 const UDEV_RELOAD_CMD = 'sudo udevadm control --reload-rules && sudo udevadm trigger';
+const WINDOWS_SETUP_CMD = 'powershell -ExecutionPolicy Bypass -File .\\tools\\dawnpro-winusb\\setup.ps1';
 const WINDOWS_REVERT_CMD =
   "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\\VID_2FC6&PID_F06A&MI_02\\*' } | ForEach-Object { pnputil /remove-device $_.InstanceId }; pnputil /scan-devices";
 
@@ -28,7 +29,7 @@ function detectDefaultTab(): SetupTab {
 
 export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps) {
   const [activeTab, setActiveTab] = useState<SetupTab>(() => detectDefaultTab());
-  const [copiedId, setCopiedId] = useState<'rule' | 'cmd' | 'revert' | null>(null);
+  const [copiedId, setCopiedId] = useState<'rule' | 'cmd' | 'setup' | 'revert' | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const isMountedRef = useRef(true);
   const openRef = useRef(open);
@@ -75,7 +76,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
     return null;
   }
 
-  const copyText = async (text: string, id: 'rule' | 'cmd' | 'revert') => {
+  const copyText = async (text: string, id: 'rule' | 'cmd' | 'setup' | 'revert') => {
     if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
       return;
     }
@@ -200,18 +201,38 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
             </div>
 
             <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#0d1017] p-4 text-xs text-slate-300">
-              <h3 className="text-sm font-semibold text-white">Option A: Automated CLI via libwdi (No Zadig GUI)</h3>
+              <h3 className="text-sm font-semibold text-white">
+                Option A: Automated PowerShell Script (Prebuilt libwdi, No Zadig)
+              </h3>
               <p>
-                From an <strong>Administrator PowerShell</strong> inside this repo (requires MinGW{' '}
-                <code className="font-mono">gcc</code> such as MSYS2):
+                Run from PowerShell inside this repo — auto-elevates via UAC and uses the prebuilt{' '}
+                <code className="font-mono">dawnpro-winusb.exe</code> (no Zadig or compiler required):
               </p>
-              <div className="rounded-xl border border-white/10 bg-[#0b0d12] p-3">
-                <code className="block overflow-x-auto font-mono text-[11px] text-cyan-200">
-                  powershell -ExecutionPolicy Bypass -File .\tools\dawnpro-winusb\build.ps1 -Run
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0b0d12] p-3">
+                <code className="overflow-x-auto font-mono text-[11px] text-cyan-200">
+                  {WINDOWS_SETUP_CMD}
                 </code>
+                <button
+                  type="button"
+                  onClick={() => void copyText(WINDOWS_SETUP_CMD, 'setup')}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-[#171d29] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition hover:border-cyan-400/40"
+                >
+                  {copiedId === 'setup' ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      Copy setup command
+                    </>
+                  )}
+                </button>
               </div>
               <p className="text-slate-400">
-                Or open <strong>Option B (Zadig)</strong>: in Zadig open{' '}
+                Supports <code className="font-mono">-Check</code> (no admin) and{' '}
+                <code className="font-mono">-Revert</code>. Or open <strong>Option B (Zadig)</strong>: in Zadig open{' '}
                 <strong>Options → List All Devices</strong>, pick{' '}
                 <strong>MOONDROP Dawn Pro (Interface 2)</strong> (USB ID{' '}
                 <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-cyan-200">

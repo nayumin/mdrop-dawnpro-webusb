@@ -17,15 +17,17 @@ Requires a Chromium browser (**Chrome**, **Edge**, or **Brave**) over `https://`
 
 ### Windows
 
-**Option A — Automated CLI via `libwdi` (no Zadig GUI):**
+**Option A — Automated PowerShell Script (Prebuilt `libwdi`, no Zadig or compiler):**
 
-Requires MinGW-w64 `gcc` (e.g. MSYS2). Run in an **Administrator PowerShell**:
+Run from PowerShell inside this repo (auto-elevates via UAC and verifies `tools/dawnpro-winusb/dawnpro-winusb.exe` against `tools/dawnpro-winusb/SHA256SUMS.txt`):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\dawnpro-winusb\build.ps1 -Run
+powershell -ExecutionPolicy Bypass -File .\tools\dawnpro-winusb\setup.ps1
 ```
 
-Useful flags once built: `.\tools\dawnpro-winusb\dawnpro-winusb.exe --check` (inspect `MI_02`) or `--revert`.
+Useful flags: `-Check` (inspect `MI_02` without Administrator rights) and `-Revert` (restore stock `HidUsb`). To rebuild `dawnpro-winusb.exe` from source (requires MinGW-w64 `gcc`, e.g. MSYS2), run `.\tools\dawnpro-winusb\build.ps1 -Rebuild`.
+
+The prebuilt `dawnpro-winusb.exe` statically links [pbatard/libwdi](https://github.com/pbatard/libwdi) v1.5.1 (GNU LGPLv3; see `tools/dawnpro-winusb/LICENSE.libwdi-LGPLv3.txt` and `tools/dawnpro-winusb/LICENSE.libwdi-GPLv3.txt`).
 
 **Option B — Manual via Zadig (portable `.exe`, no build tools):**
 

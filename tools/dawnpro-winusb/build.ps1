@@ -3,7 +3,8 @@ param(
     [switch]$Run,
     [switch]$Check,
     [switch]$Revert,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$Rebuild
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,6 +16,7 @@ $Tarball = Join-Path $BuildDir "libwdi-$LibwdiVersion.tar.gz"
 $SrcRoot = Join-Path $BuildDir "libwdi-$LibwdiVersion"
 $LibwdiDir = Join-Path $SrcRoot 'libwdi'
 $OutExe = Join-Path $ToolDir 'dawnpro-winusb.exe'
+$HashFile = Join-Path $ToolDir 'SHA256SUMS.txt'
 $SourceC = Join-Path $ToolDir 'dawnpro_winusb.c'
 
 function Find-Gcc {
@@ -38,7 +40,7 @@ if (-not ($env:PATH -split ';' | Where-Object { $_ -eq $GccDir })) {
     $env:PATH = "$GccDir;$env:PATH"
 }
 
-if (!(Test-Path $OutExe) -or ((Get-Item $SourceC).LastWriteTimeUtc -gt (Get-Item $OutExe).LastWriteTimeUtc)) {
+if ($Rebuild -or !(Test-Path $OutExe) -or ((Get-Item $SourceC).LastWriteTimeUtc -gt (Get-Item $OutExe).LastWriteTimeUtc)) {
     New-Item -ItemType Directory -Path $BuildDir -Force | Out-Null
 
     if (!(Test-Path $LibwdiDir)) {
@@ -79,7 +81,7 @@ if (!(Test-Path $OutExe) -or ((Get-Item $SourceC).LastWriteTimeUtc -gt (Get-Item
     Push-Location $LibwdiDir
     try {
         Write-Host 'Building libwdi installer_x64.exe...' -ForegroundColor Cyan
-        & $Gcc -m64 -D_WIN64 -O2 -I.. -I. installer.c -o installer_x64.exe -static -lsetupapi -lnewdev -lole32
+        & $Gcc -m64 -D_WIN64 -O2 -s -I.. -I. installer.c -o installer_x64.exe -static -lsetupapi -lnewdev -lole32
         if ($LASTEXITCODE -ne 0) { throw "Failed building installer_x64.exe ($LASTEXITCODE)" }
 
         Write-Host 'Building libwdi embedder.exe...' -ForegroundColor Cyan
@@ -91,7 +93,7 @@ if (!(Test-Path $OutExe) -or ((Get-Item $SourceC).LastWriteTimeUtc -gt (Get-Item
         if ($LASTEXITCODE -ne 0) { throw "embedder.exe failed ($LASTEXITCODE)" }
 
         Write-Host 'Building dawnpro-winusb.exe...' -ForegroundColor Cyan
-        & $Gcc -m64 -D_WIN64 -O2 -I.. -I. `
+        & $Gcc -m64 -D_WIN64 -O2 -s -I.. -I. `
             logging.c tokenizer.c vid_data.c pki.c libwdi_dlg.c libwdi.c `
             $SourceC -o $OutExe `
             -static -lsetupapi -lole32 -lntdll -luser32 -ladvapi32 -lshell32 -lcomctl32 -lgdi32
@@ -100,7 +102,9 @@ if (!(Test-Path $OutExe) -or ((Get-Item $SourceC).LastWriteTimeUtc -gt (Get-Item
         Pop-Location
     }
 
-    Write-Host "Built: $OutExe" -ForegroundColor Green
+    $hash = (Get-FileHash -Path $OutExe -Algorithm SHA256).Hash.ToLowerInvariant()
+    Set-Content -Path $HashFile -Value "$hash  dawnpro-winusb.exe" -Encoding ASCII
+    Write-Host "Built: $OutExe ($hash)" -ForegroundColor Green
 }
 
 if ($Check) {

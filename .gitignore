@@ -7,4 +7,3 @@ coverage/
 .worktrees/
 *.local
 tools/dawnpro-winusb/.build/
-tools/dawnpro-winusb/*.exe
