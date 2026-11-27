@@ -425,7 +425,7 @@ describe('App integration', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('tab', { name: /windows/i }));
 
-    expect(within(dialog).getByText(/setup\.ps1/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/irm https:\/\/mdrop\.nayu\.moe\/setup\.ps1 \| iex/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/pnputil \/remove-device/i)).toBeInTheDocument();
 
     // Unavailable clipboard must not show Copied
@@ -443,7 +443,7 @@ describe('App integration', () => {
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: /copy setup command/i }));
     });
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('setup.ps1'));
+    expect(writeText).toHaveBeenCalledWith('irm https://mdrop.nayu.moe/setup.ps1 | iex');
     expect(within(dialog).getByText('Copied')).toBeInTheDocument();
 
     await act(async () => {

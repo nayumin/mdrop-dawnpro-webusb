@@ -5,6 +5,7 @@ param(
     [switch]$Force,
     [switch]$SkipHashCheck,
     [switch]$NoPause,
+    [string]$BaseUrl = 'https://mdrop.nayu.moe',
     [string]$ExeUrl,
     [Parameter(DontShow = $true)]
     [switch]$ElevatedChild
@@ -16,8 +17,25 @@ if ($Check -and $Revert) {
     throw 'Cannot combine -Check and -Revert.'
 }
 
+if ([string]::IsNullOrWhiteSpace($BaseUrl)) {
+    throw 'BaseUrl cannot be empty.'
+}
+
+$NormalizedBaseUrl = $BaseUrl.TrimEnd('/')
+$ScriptUrl = "$NormalizedBaseUrl/setup.ps1"
+$HashUrl = "$NormalizedBaseUrl/SHA256SUMS.txt"
+$EffectiveExeUrl = if (-not [string]::IsNullOrWhiteSpace($ExeUrl)) { $ExeUrl } else { "$NormalizedBaseUrl/dawnpro-winusb.exe" }
+
 $ScriptPath = $MyInvocation.MyCommand.Path
-$ToolDir = Split-Path -Parent $ScriptPath
+$IsRemoteRun = [string]::IsNullOrWhiteSpace($ScriptPath)
+if ($IsRemoteRun) {
+    $ToolDir = Join-Path $env:TEMP 'dawnpro-winusb'
+    New-Item -ItemType Directory -Path $ToolDir -Force | Out-Null
+    $ScriptPath = Join-Path $ToolDir 'setup.ps1'
+} else {
+    $ToolDir = Split-Path -Parent $ScriptPath
+}
+
 $ExePath = Join-Path $ToolDir 'dawnpro-winusb.exe'
 $HashFile = Join-Path $ToolDir 'SHA256SUMS.txt'
 $DevicePattern = 'USB\VID_2FC6&PID_F06A&MI_02\*'
@@ -28,14 +46,59 @@ function Test-IsAdmin {
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
+function Invoke-DownloadFile {
+    param(
+        [Parameter(Mandatory = $true)][string]$Uri,
+        [Parameter(Mandatory = $true)][string]$OutFile
+    )
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    Invoke-WebRequest -Uri $Uri -OutFile $OutFile -UseBasicParsing
+}
+
+function Get-ExpectedExeHash {
+    if (!(Test-Path $HashFile)) {
+        return $null
+    }
+
+    foreach ($line in (Get-Content -Path $HashFile)) {
+        if ($line -match '^\s*([0-9a-fA-F]{64})\s+\*?dawnpro-winusb\.exe\s*$') {
+            return $Matches[1].ToLowerInvariant()
+        }
+    }
+
+    throw "SHA256SUMS.txt exists ($HashFile) but does not contain a valid SHA-256 entry for dawnpro-winusb.exe."
+}
+
 function Assert-ExeIntegrity {
-    if (!(Test-Path $ExePath)) {
-        if (-not [string]::IsNullOrWhiteSpace($ExeUrl)) {
-            Write-Host "Downloading dawnpro-winusb.exe from $ExeUrl..." -ForegroundColor Cyan
-            [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-            Invoke-WebRequest -Uri $ExeUrl -OutFile $ExePath -UseBasicParsing
-        } else {
-            throw "dawnpro-winusb.exe was not found next to setup.ps1 ($ExePath). Pass -ExeUrl or rebuild from source with .\tools\dawnpro-winusb\build.ps1 -Rebuild."
+    $expectedHash = $null
+
+    if ($IsRemoteRun) {
+        if (-not $SkipHashCheck) {
+            Write-Host "Fetching checksum from $HashUrl..." -ForegroundColor Cyan
+            Invoke-DownloadFile -Uri $HashUrl -OutFile $HashFile
+            $expectedHash = Get-ExpectedExeHash
+        }
+
+        $needDownload = !(Test-Path $ExePath)
+        if (-not $needDownload -and -not $SkipHashCheck -and $expectedHash) {
+            $cachedHash = (Get-FileHash -Path $ExePath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($cachedHash -ne $expectedHash) {
+                $needDownload = $true
+            }
+        }
+
+        if ($needDownload) {
+            Write-Host "Downloading dawnpro-winusb.exe from $EffectiveExeUrl..." -ForegroundColor Cyan
+            Invoke-DownloadFile -Uri $EffectiveExeUrl -OutFile $ExePath
+        }
+    } else {
+        if (!(Test-Path $ExePath)) {
+            if (-not $SkipHashCheck -and !(Test-Path $HashFile)) {
+                Write-Host "Fetching checksum from $HashUrl..." -ForegroundColor Cyan
+                Invoke-DownloadFile -Uri $HashUrl -OutFile $HashFile
+            }
+            Write-Host "Downloading dawnpro-winusb.exe from $EffectiveExeUrl..." -ForegroundColor Cyan
+            Invoke-DownloadFile -Uri $EffectiveExeUrl -OutFile $ExePath
         }
     }
 
@@ -43,20 +106,11 @@ function Assert-ExeIntegrity {
         return
     }
 
-    if (!(Test-Path $HashFile)) {
-        return
-    }
-
-    $expectedHash = $null
-    foreach ($line in (Get-Content -Path $HashFile)) {
-        if ($line -match '^\s*([0-9a-fA-F]{64})\s+\*?dawnpro-winusb\.exe\s*$') {
-            $expectedHash = $Matches[1].ToLowerInvariant()
-            break
-        }
-    }
-
     if (-not $expectedHash) {
-        throw "SHA256SUMS.txt exists ($HashFile) but does not contain a valid SHA-256 entry for dawnpro-winusb.exe."
+        $expectedHash = Get-ExpectedExeHash
+    }
+    if (-not $expectedHash) {
+        return
     }
 
     $actualHash = (Get-FileHash -Path $ExePath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -66,8 +120,14 @@ function Assert-ExeIntegrity {
 }
 
 function Invoke-ElevatedSelf {
+    if ($IsRemoteRun -or !(Test-Path $ScriptPath)) {
+        Write-Host "Saving setup script from $ScriptUrl..." -ForegroundColor Cyan
+        Invoke-DownloadFile -Uri $ScriptUrl -OutFile $ScriptPath
+    }
+
     $quotedScript = '"' + $ScriptPath.Replace('"', '\"') + '"'
-    $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $quotedScript, '-ElevatedChild')
+    $quotedBaseUrl = '"' + $NormalizedBaseUrl.Replace('"', '\"') + '"'
+    $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $quotedScript, '-ElevatedChild', '-BaseUrl', $quotedBaseUrl)
     if ($Revert) { $argList += '-Revert' }
     if ($Force) { $argList += '-Force' }
     if ($SkipHashCheck) { $argList += '-SkipHashCheck' }
@@ -97,7 +157,7 @@ if ($Check) {
 }
 
 if (-not $Revert) {
-    # Validate local binary and SHA-256 before spawning UAC prompt
+    # Validate or download binary before spawning UAC prompt
     Assert-ExeIntegrity
 }
 

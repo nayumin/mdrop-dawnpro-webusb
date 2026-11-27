@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Terminal, Usb, X } from 'lucide-react';
 import type { DawnProErrorCode } from '../protocol/errors';
@@ -12,7 +13,10 @@ type SetupTab = 'windows' | 'linux';
 
 const UDEV_RULE = 'SUBSYSTEM=="usb", ATTRS{idVendor}=="2fc6", MODE="0666"';
 const UDEV_RELOAD_CMD = 'sudo udevadm control --reload-rules && sudo udevadm trigger';
-const WINDOWS_SETUP_CMD = 'powershell -ExecutionPolicy Bypass -File .\\tools\\dawnpro-winusb\\setup.ps1';
+const SETUP_SCRIPT_URL =
+  (import.meta.env.VITE_SETUP_SCRIPT_URL as string | undefined)?.trim() ||
+  'https://mdrop.nayu.moe/setup.ps1';
+const WINDOWS_SETUP_CMD = `irm ${SETUP_SCRIPT_URL} | iex`;
 const WINDOWS_REVERT_CMD =
   "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\\VID_2FC6&PID_F06A&MI_02\\*' } | ForEach-Object { pnputil /remove-device $_.InstanceId }; pnputil /scan-devices";
 
@@ -205,8 +209,8 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                 Option A: Automated PowerShell Script (Prebuilt libwdi, No Zadig)
               </h3>
               <p>
-                Run from PowerShell inside this repo — auto-elevates via UAC and uses the prebuilt{' '}
-                <code className="font-mono">dawnpro-winusb.exe</code> (no Zadig or compiler required):
+                Run in PowerShell (auto-elevates via UAC and downloads &amp; SHA-256-verifies{' '}
+                <code className="font-mono">dawnpro-winusb.exe</code> — no Zadig or compiler required):
               </p>
               <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0b0d12] p-3">
                 <code className="overflow-x-auto font-mono text-[11px] text-cyan-200">
@@ -231,8 +235,10 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                 </button>
               </div>
               <p className="text-slate-400">
-                Supports <code className="font-mono">-Check</code> (no admin) and{' '}
-                <code className="font-mono">-Revert</code>. Or open <strong>Option B (Zadig)</strong>: in Zadig open{' '}
+                Running from a GitHub clone locally? Use{' '}
+                <code className="font-mono">.\tools\dawnpro-winusb\setup.ps1</code> (supports{' '}
+                <code className="font-mono">-Check</code> and <code className="font-mono">-Revert</code>). Or
+                open <strong>Option B (Zadig)</strong>: in Zadig open{' '}
                 <strong>Options → List All Devices</strong>, pick{' '}
                 <strong>MOONDROP Dawn Pro (Interface 2)</strong> (USB ID{' '}
                 <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-cyan-200">

@@ -1,3 +1,5 @@
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -49,7 +51,40 @@ export default defineConfig({
           },
         ],
       },
+      workbox: {
+        globIgnores: [
+          'setup.ps1',
+          'dawnpro-winusb.exe',
+          'SHA256SUMS.txt',
+          'LICENSE.libwdi-*.txt',
+        ],
+        navigateFallbackDenylist: [
+          /\/(setup\.ps1|dawnpro-winusb\.exe|SHA256SUMS\.txt|LICENSE\.libwdi-.*\.txt)$/,
+        ],
+      },
     }),
+    {
+      name: 'copy-winusb-helper',
+      apply: 'build',
+      closeBundle() {
+        const srcDir = resolve(__dirname, 'tools/dawnpro-winusb');
+        const outDir = resolve(__dirname, 'dist');
+        const files = [
+          'setup.ps1',
+          'dawnpro-winusb.exe',
+          'SHA256SUMS.txt',
+          'LICENSE.libwdi-LGPLv3.txt',
+          'LICENSE.libwdi-GPLv3.txt',
+        ];
+        mkdirSync(outDir, { recursive: true });
+        for (const file of files) {
+          const src = resolve(srcDir, file);
+          if (existsSync(src)) {
+            copyFileSync(src, resolve(outDir, file));
+          }
+        }
+      },
+    },
   ],
   test: {
     environment: 'jsdom',

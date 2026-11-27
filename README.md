@@ -19,15 +19,32 @@ Requires a Chromium browser (**Chrome**, **Edge**, or **Brave**) over `https://`
 
 **Option A — Automated PowerShell Script (Prebuilt `libwdi`, no Zadig or compiler):**
 
-Run from PowerShell inside this repo (auto-elevates via UAC and verifies `tools/dawnpro-winusb/dawnpro-winusb.exe` against `tools/dawnpro-winusb/SHA256SUMS.txt`):
+Run in PowerShell (auto-elevates via UAC, downloads `dawnpro-winusb.exe` from `https://mdrop.nayu.moe`, and verifies it against `SHA256SUMS.txt`):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\dawnpro-winusb\setup.ps1
+irm https://mdrop.nayu.moe/setup.ps1 | iex
 ```
 
-Useful flags: `-Check` (inspect `MI_02` without Administrator rights) and `-Revert` (restore stock `HidUsb`). To rebuild `dawnpro-winusb.exe` from source (requires MinGW-w64 `gcc`, e.g. MSYS2), run `.\tools\dawnpro-winusb\build.ps1 -Rebuild`.
+Hosted flag examples (no Admin needed for `-Check`):
+
+```powershell
+& ([scriptblock]::Create((irm https://mdrop.nayu.moe/setup.ps1))) -Check
+& ([scriptblock]::Create((irm https://mdrop.nayu.moe/setup.ps1))) -Revert
+```
 
 The prebuilt `dawnpro-winusb.exe` statically links [pbatard/libwdi](https://github.com/pbatard/libwdi) v1.5.1 (GNU LGPLv3; see `tools/dawnpro-winusb/LICENSE.libwdi-LGPLv3.txt` and `tools/dawnpro-winusb/LICENSE.libwdi-GPLv3.txt`).
+
+**Running from GitHub / Self-Hosting:**
+
+- **From a GitHub clone locally (offline, without fetching from `mdrop.nayu.moe`):**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\tools\dawnpro-winusb\setup.ps1
+  ```
+  Supports `-Check` (inspect `MI_02` without Admin) and `-Revert` (restore stock `HidUsb`). To rebuild `dawnpro-winusb.exe` from source (requires MinGW-w64 `gcc`, e.g. MSYS2), run `.\tools\dawnpro-winusb\build.ps1 -Rebuild`.
+- **Deploying your own fork (Cloudflare Pages, GitHub Pages, Vercel):**
+  1. Update the default `$BaseUrl` in `tools/dawnpro-winusb/setup.ps1` from `https://mdrop.nayu.moe` to your own host URL.
+  2. Set `VITE_SETUP_SCRIPT_URL=https://<your-host>/setup.ps1` (and `VITE_BASE_PATH=/<repo>/` if serving under a GitHub Pages subpath) before running `npm run build`.
+  3. `npm run build` automatically copies `setup.ps1`, `dawnpro-winusb.exe`, `SHA256SUMS.txt`, and the `libwdi` license files into `dist/` (excluded from PWA precaching).
 
 **Option B — Manual via Zadig (portable `.exe`, no build tools):**
 
