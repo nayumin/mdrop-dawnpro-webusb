@@ -15,15 +15,33 @@ A static, installable WebUSB PWA for controlling the **Moondrop Dawn Pro** (`0x2
 
 Requires a Chromium browser (**Chrome**, **Edge**, or **Brave**) over `https://` or `http://localhost` (Firefox and Safari do not support WebUSB).
 
-### Windows (One-Time Setup via Zadig)
+### Windows
+
+**Option A — Automated CLI via `libwdi` (no Zadig GUI):**
+
+Requires MinGW-w64 `gcc` (e.g. MSYS2). Run in an **Administrator PowerShell**:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\dawnpro-winusb\build.ps1 -Run
+```
+
+Useful flags once built: `.\tools\dawnpro-winusb\dawnpro-winusb.exe --check` (inspect `MI_02`) or `--revert`.
+
+**Option B — Manual via Zadig (portable `.exe`, no build tools):**
 
 1. Open [Zadig](https://zadig.akeo.ie/) → **Options → List All Devices** (keep *Ignore Hubs or Composite Parents* checked).
 2. Select **Interface 2** (`MI_02`, USB ID **`2FC6 F06A 02`**, current driver **`HidUsb`**).
 3. Replace the driver with **`WinUSB`**.
 
-> **Warning:** Do **not** replace `MI_00` (`CTUAC2`) or the composite parent (`usbccgp`), or Windows audio playback will break. Audio and the physical `+`/`-` dongle buttons stay functional when only `MI_02` uses `WinUSB`.
->
-> **Revert:** In Device Manager → *Universal Serial Bus devices*, uninstall the Interface 2 device and replug the Dawn Pro to restore `HidUsb`.
+> **Warning:** Target **only `MI_02`**. Do **not** replace `MI_00` (`CTUAC2`) or the composite parent (`usbccgp`), or Windows audio playback will break. Audio and the physical `+`/`-` dongle buttons stay functional when only `MI_02` uses `WinUSB`.
+
+**One-Line Revert (Administrator PowerShell, built-in tools only):**
+
+```powershell
+Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\VID_2FC6&PID_F06A&MI_02\*' } | ForEach-Object { pnputil /remove-device $_.InstanceId }; pnputil /scan-devices
+```
+
+Or uninstall Interface 2 under *Universal Serial Bus devices* in Device Manager and replug to restore `HidUsb`.
 
 ### Linux (`udev` Rule)
 

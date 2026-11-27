@@ -413,6 +413,39 @@ describe('App integration', () => {
     expect(within(reopenedDialog).queryByText('Copied')).not.toBeInTheDocument();
   });
 
+  it('displays no-Zadig libwdi CLI note and copyable Windows one-line revert command', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: undefined,
+      configurable: true,
+    });
+
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+    fireEvent.click(screen.getByRole('button', { name: /setup help/i }));
+
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('tab', { name: /windows/i }));
+
+    expect(within(dialog).getByText(/build\.ps1 -Run/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/pnputil \/remove-device/i)).toBeInTheDocument();
+
+    // Unavailable clipboard must not show Copied
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: /copy revert command/i }));
+    });
+    expect(within(dialog).queryByText('Copied')).not.toBeInTheDocument();
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: /copy revert command/i }));
+    });
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('pnputil /remove-device'));
+    expect(within(dialog).getByText('Copied')).toBeInTheDocument();
+  });
+
   it('renders a single main landmark across unsupported, disconnected, and connected views', async () => {
     render(<App usbOverride={undefined} />);
     expect(screen.getAllByRole('main')).toHaveLength(1);

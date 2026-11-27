@@ -12,6 +12,8 @@ type SetupTab = 'windows' | 'linux';
 
 const UDEV_RULE = 'SUBSYSTEM=="usb", ATTRS{idVendor}=="2fc6", MODE="0666"';
 const UDEV_RELOAD_CMD = 'sudo udevadm control --reload-rules && sudo udevadm trigger';
+const WINDOWS_REVERT_CMD =
+  "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\\VID_2FC6&PID_F06A&MI_02\\*' } | ForEach-Object { pnputil /remove-device $_.InstanceId }; pnputil /scan-devices";
 
 function detectDefaultTab(): SetupTab {
   if (typeof navigator === 'undefined') {
@@ -26,7 +28,7 @@ function detectDefaultTab(): SetupTab {
 
 export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps) {
   const [activeTab, setActiveTab] = useState<SetupTab>(() => detectDefaultTab());
-  const [copiedId, setCopiedId] = useState<'rule' | 'cmd' | null>(null);
+  const [copiedId, setCopiedId] = useState<'rule' | 'cmd' | 'revert' | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const isMountedRef = useRef(true);
   const openRef = useRef(open);
@@ -73,7 +75,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
     return null;
   }
 
-  const copyText = async (text: string, id: 'rule' | 'cmd') => {
+  const copyText = async (text: string, id: 'rule' | 'cmd' | 'revert') => {
     if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
       return;
     }
@@ -198,36 +200,57 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
             </div>
 
             <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#0d1017] p-4 text-xs text-slate-300">
-              <h3 className="text-sm font-semibold text-white">Zadig Setup (One-Time per USB Port)</h3>
-              <ol className="list-decimal space-y-2 pl-4">
-                <li>
-                  Plug in your Moondrop Dawn Pro, download and open <strong>Zadig</strong>, then open{' '}
-                  <strong>Options → List All Devices</strong>.
-                </li>
-                <li>
-                  Select <strong>MOONDROP Dawn Pro (Interface 2)</strong>. Confirm the USB ID reads{' '}
-                  <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-cyan-200">
-                    2FC6 F06A 02
-                  </code>{' '}
-                  (<code className="font-mono">MI_02</code>) and the current driver is{' '}
-                  <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-slate-100">HidUsb</code>.
-                </li>
-                <li>
-                  Select <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-emerald-300">WinUSB</code>{' '}
-                  as the target driver and click <strong>Replace Driver</strong>.
-                </li>
-                <li>Unplug and replug the Dawn Pro, then click Connect Dawn Pro.</li>
-              </ol>
+              <h3 className="text-sm font-semibold text-white">Option A: Automated CLI via libwdi (No Zadig GUI)</h3>
+              <p>
+                From an <strong>Administrator PowerShell</strong> inside this repo (requires MinGW{' '}
+                <code className="font-mono">gcc</code> such as MSYS2):
+              </p>
+              <div className="rounded-xl border border-white/10 bg-[#0b0d12] p-3">
+                <code className="block overflow-x-auto font-mono text-[11px] text-cyan-200">
+                  powershell -ExecutionPolicy Bypass -File .\tools\dawnpro-winusb\build.ps1 -Run
+                </code>
+              </div>
+              <p className="text-slate-400">
+                Or open <strong>Option B (Zadig)</strong>: in Zadig open{' '}
+                <strong>Options → List All Devices</strong>, pick{' '}
+                <strong>MOONDROP Dawn Pro (Interface 2)</strong> (USB ID{' '}
+                <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-cyan-200">
+                  2FC6 F06A 02
+                </code>
+                , <code className="font-mono">HidUsb</code>), and replace with{' '}
+                <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-emerald-300">WinUSB</code>.
+              </p>
             </div>
 
-            <div className="space-y-1.5 rounded-xl border border-white/10 bg-[#0d1017] p-4 text-xs text-slate-300">
+            <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#0d1017] p-4 text-xs text-slate-300">
               <h3 className="text-sm font-semibold text-white">How to Revert to Stock Windows Driver</h3>
-              <p>
-                Open <strong>Device Manager</strong> → expand <strong>Universal Serial Bus devices</strong> →
-                verify <code className="font-mono">MI_02</code> under <em>Properties → Details → Hardware Ids</em> →
-                right-click <strong>Uninstall device</strong> (check{' '}
-                <em>Attempt to remove the driver for this device</em> if shown) → unplug and replug the Dawn Pro
-                to restore <code className="font-mono">HidUsb</code>.
+              <p>Run this one-liner in an <strong>Administrator PowerShell</strong> (built-in Windows tools only):</p>
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0b0d12] p-3">
+                <code className="overflow-x-auto font-mono text-[11px] text-cyan-200">
+                  {WINDOWS_REVERT_CMD}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => void copyText(WINDOWS_REVERT_CMD, 'revert')}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-[#171d29] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition hover:border-cyan-400/40"
+                >
+                  {copiedId === 'revert' ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      Copy revert command
+                    </>
+                  )}
+                </button>
+              </div>
+              <p className="text-slate-400">
+                Or in <strong>Device Manager</strong> → <strong>Universal Serial Bus devices</strong> → confirm{' '}
+                <code className="font-mono">MI_02</code> under <em>Details → Hardware Ids</em> →{' '}
+                <strong>Uninstall device</strong> → unplug and replug to restore <code className="font-mono">HidUsb</code>.
               </p>
             </div>
           </div>
