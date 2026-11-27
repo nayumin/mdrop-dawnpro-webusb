@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dev-dist/
+.vite/
+coverage/
+.superpowers/
+.worktrees/
+*.local
