@@ -539,4 +539,61 @@ describe('App integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /i understand, continue/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('traps focus inside SetupHelpModal, moves initial focus inside, and restores trigger focus on Escape', () => {
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+
+    const trigger = screen.getByRole('button', { name: /setup help/i });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    const firstButton = within(dialog).getByRole('button', { name: /close setup guide/i });
+    const lastButton = within(dialog).getByRole('button', { name: /^close$/i });
+
+    lastButton.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(firstButton).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(lastButton).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it('supports WAI-ARIA tabpanel associations and ArrowLeft/ArrowRight navigation in SetupHelpModal', () => {
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+    fireEvent.click(screen.getByRole('button', { name: /setup help/i }));
+
+    const dialog = screen.getByRole('dialog');
+    const tablist = within(dialog).getByRole('tablist');
+    const windowsTab = within(dialog).getByRole('tab', { name: /windows/i });
+    const linuxTab = within(dialog).getByRole('tab', { name: /linux/i });
+
+    expect(windowsTab).toHaveAttribute('aria-controls', 'setup-panel-windows');
+    expect(linuxTab).toHaveAttribute('aria-controls', 'setup-panel-linux');
+
+    fireEvent.click(windowsTab);
+    expect(within(dialog).getByRole('tabpanel')).toHaveAttribute(
+      'aria-labelledby',
+      'setup-tab-windows'
+    );
+
+    windowsTab.focus();
+    fireEvent.keyDown(tablist, { key: 'ArrowRight' });
+    expect(linuxTab).toHaveAttribute('aria-selected', 'true');
+    expect(linuxTab).toHaveFocus();
+    expect(within(dialog).getByRole('tabpanel')).toHaveAttribute(
+      'aria-labelledby',
+      'setup-tab-linux'
+    );
+
+    fireEvent.keyDown(tablist, { key: 'ArrowLeft' });
+    expect(windowsTab).toHaveAttribute('aria-selected', 'true');
+    expect(windowsTab).toHaveFocus();
+  });
 });

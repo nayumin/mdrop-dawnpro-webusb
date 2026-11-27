@@ -79,7 +79,7 @@ export default function App(props: AppProps) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#111111] text-[#f2f2f2]">
+    <div className="flex min-h-screen flex-col bg-ground text-ink">
       <HeaderBar
         status={status}
         deviceName={deviceName}
@@ -97,19 +97,19 @@ export default function App(props: AppProps) {
         {status === 'unsupported' && (
           <section
             aria-label="Browser compatibility notice"
-            className="dp-card border-l-2 border-l-[#d47a7a] p-6"
+            className="dp-card border-danger/35 p-6"
           >
             <div className="flex items-start gap-3.5">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#d47a7a]" aria-hidden="true" />
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger" aria-hidden="true" />
               <div className="space-y-1.5">
-                <h2 className="text-base font-medium tracking-[-0.02em] text-[#f2f2f2]">
+                <h2 className="text-base font-medium tracking-[-0.02em] text-ink">
                   WebUSB not supported in this browser
                 </h2>
-                <p className="text-[15px] leading-relaxed text-[#d6d6d6]">
+                <p className="text-[15px] leading-relaxed text-ink-secondary">
                   DawnPro Web communicates directly with your Moondrop Dawn Pro via hardware USB
                   control transfers, which are not available in this browser.
                 </p>
-                <p className="text-sm leading-relaxed text-[#949494]">
+                <p className="text-sm leading-relaxed text-muted">
                   Please open DawnPro Web in Google Chrome, Microsoft Edge, or Brave. You can still
                   manage or export your local presets below.
                 </p>
@@ -121,18 +121,18 @@ export default function App(props: AppProps) {
         {error && (
           <div
             role="alert"
-            className="flex flex-col gap-3 rounded-2xl border border-[#d4a359]/35 bg-[#1c1c1c] px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-3 rounded-2xl border border-warn/35 bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#d4a359]" aria-hidden="true" />
-              <p className="text-sm leading-relaxed text-[#f2e2c4]">{error.message}</p>
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
+              <p className="text-sm leading-relaxed text-warn-ink">{error.message}</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {(error.code === 'windows_driver_required' || error.code === 'connect_timeout') && (
                 <button
                   type="button"
                   onClick={() => setShowSetupHelp(true)}
-                  className="dp-btn dp-btn-secondary min-h-[40px]"
+                  className="dp-btn dp-btn-secondary"
                 >
                   Open Setup Guide
                 </button>
@@ -141,7 +141,7 @@ export default function App(props: AppProps) {
                 type="button"
                 onClick={clearError}
                 aria-label="Dismiss error"
-                className="dp-btn dp-btn-secondary min-h-[40px] px-2.5"
+                className="dp-btn dp-btn-secondary min-w-[44px] px-2.5"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -151,15 +151,15 @@ export default function App(props: AppProps) {
 
         {(status === 'disconnected' || status === 'connecting') && (
           <section aria-label="Device connection" className="dp-card dp-enter p-6 sm:p-8">
-            <p className="font-mono text-[13px] text-[#949494]">
-              VID 2FC6 · PID F06A · Dual CS43131 · USB control EP0
-            </p>
-            <h2 className="mt-2.5 text-2xl font-medium tracking-[-0.03em] text-[#f2f2f2] sm:text-[28px]">
+            <h2 className="text-2xl font-medium tracking-[-0.03em] text-ink sm:text-[28px]">
               {status === 'connecting' ? 'Connecting to Dawn Pro…' : 'Connect your Moondrop Dawn Pro'}
             </h2>
-            <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-[#a8a8a8]">
+            <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-ink-secondary">
               Plug in your Dawn Pro DAC/AMP and authorize USB access to read and adjust hardware
               volume, gain stage, digital filter, and LED indicator directly in the browser.
+            </p>
+            <p className="mt-2 font-mono text-[13px] text-muted">
+              VID 2FC6 · PID F06A · Dual CS43131 · USB control EP0
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -167,7 +167,7 @@ export default function App(props: AppProps) {
                 type="button"
                 onClick={() => void connect()}
                 disabled={isBusy || status === 'connecting'}
-                className="dp-btn dp-btn-primary min-h-[44px] px-5"
+                className="dp-btn dp-btn-primary px-5"
               >
                 <Usb className="h-4 w-4" aria-hidden="true" />
                 {status === 'connecting' ? 'Authorizing USB…' : 'Select USB Device'}
@@ -175,9 +175,9 @@ export default function App(props: AppProps) {
               <button
                 type="button"
                 onClick={() => setShowSetupHelp(true)}
-                className="dp-btn dp-btn-secondary min-h-[44px]"
+                className="dp-btn dp-btn-secondary"
               >
-                <HelpCircle className="h-4 w-4 text-[#949494]" aria-hidden="true" />
+                <HelpCircle className="h-4 w-4 text-muted" aria-hidden="true" />
                 Driver Setup Guide
               </button>
             </div>
@@ -214,14 +214,14 @@ export default function App(props: AppProps) {
         />
       </main>
 
-      <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-6 text-[13px] text-[#949494] sm:px-6">
+      <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-6 text-[13px] text-muted sm:px-6">
         <span>DawnPro Web · Direct CS43131 hardware controller</span>
         <div className="flex flex-wrap items-center gap-4">
           <span className="font-mono">Settings persist on device</span>
           <button
             type="button"
             onClick={() => setShowDisclaimer(true)}
-            className="cursor-pointer text-[#d6d6d6] underline decoration-white/25 underline-offset-4 transition-colors duration-150 hover:text-[#f2f2f2] hover:decoration-[#a08672]"
+            className="cursor-pointer py-1.5 text-ink-secondary underline decoration-line-strong underline-offset-4 transition-colors duration-150 hover:text-ink hover:decoration-action"
           >
             Disclaimer
           </button>
@@ -229,7 +229,7 @@ export default function App(props: AppProps) {
             href={SOURCE_REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#d6d6d6] underline decoration-white/25 underline-offset-4 transition-colors duration-150 hover:text-[#f2f2f2] hover:decoration-[#a08672]"
+            className="py-1.5 text-ink-secondary underline decoration-line-strong underline-offset-4 transition-colors duration-150 hover:text-ink hover:decoration-action"
           >
             GitHub
           </a>

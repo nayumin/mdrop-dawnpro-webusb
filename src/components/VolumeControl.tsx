@@ -82,15 +82,15 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Volume2 className="h-4 w-4 text-[#a08672]" aria-hidden="true" />
+          <Volume2 className="h-4 w-4 text-action" aria-hidden="true" />
           <h2
             id="volume-control-heading"
-            className="text-[15px] font-medium tracking-[-0.01em] text-[#f2f2f2]"
+            className="text-[15px] font-medium tracking-[-0.01em] text-ink"
           >
             Hardware volume
           </h2>
         </div>
-        <span className="font-mono text-[13px] tabular-nums text-[#949494]">
+        <span className="font-mono text-[13px] tabular-nums text-muted">
           {percent}% · {VOLUME_MIN}–{VOLUME_MAX}
         </span>
       </div>
@@ -108,7 +108,7 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
               cy="100"
               r={ARC_RADIUS}
               fill="none"
-              stroke="rgba(242, 242, 242, 0.1)"
+              stroke="var(--color-line)"
               strokeWidth="7"
               strokeLinecap="round"
               strokeDasharray={`${ARC_LENGTH} ${ARC_CIRCUMFERENCE}`}
@@ -118,23 +118,23 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
               cy="100"
               r={ARC_RADIUS}
               fill="none"
-              stroke="#a08672"
+              stroke="var(--color-action)"
               strokeWidth="7"
               strokeLinecap="round"
               strokeDasharray={`${filledLength} ${ARC_CIRCUMFERENCE}`}
-              className="transition-[stroke-dasharray] duration-100"
+              className="transition-[stroke-dasharray] duration-100 motion-reduce:transition-none"
             />
           </svg>
 
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-[13px] font-medium text-[#949494]">Level</span>
+            <span className="text-[13px] font-medium text-muted">Level</span>
             <output
               htmlFor="dawnpro-volume-slider"
-              className="mt-0.5 font-mono text-5xl font-medium tabular-nums tracking-[-0.04em] text-[#f2f2f2]"
+              className="mt-0.5 font-mono text-5xl font-medium tabular-nums tracking-[-0.04em] text-ink"
             >
               {safeVolume}
             </output>
-            <span className="mt-1 font-mono text-[13px] text-[#949494]">/ {VOLUME_MAX}</span>
+            <span className="mt-1 font-mono text-[13px] text-muted">/ {VOLUME_MAX}</span>
           </div>
         </div>
       </div>
@@ -163,7 +163,7 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
             aria-label="Hardware volume"
             onChange={(e) => onChange(clampVolume(Number(e.target.value)))}
             onKeyDown={handleKeyDown}
-            className="dawnpro-slider h-2 w-full cursor-pointer rounded-full bg-transparent disabled:cursor-not-allowed disabled:opacity-45"
+            className="dawnpro-slider h-11 w-full cursor-pointer rounded-full bg-transparent disabled:cursor-not-allowed disabled:opacity-45"
           />
 
           <button
@@ -177,7 +177,7 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
           </button>
         </div>
 
-        <p className="text-center text-[13px] text-[#949494]">
+        <p className="text-center text-[13px] text-muted">
           Slider, −/+ buttons, or Arrow, Page, Home, and End keys
         </p>
       </div>

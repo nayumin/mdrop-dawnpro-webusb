@@ -52,6 +52,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2}'],
         globIgnores: [
           'setup.ps1',
           'dawnpro-winusb.exe',

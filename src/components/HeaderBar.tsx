@@ -17,23 +17,23 @@ const STATUS_META: Record<
 > = {
   connected: {
     label: 'Connected',
-    dotClass: 'bg-[#76b39d]',
-    textClass: 'text-[#9bd0bc]',
+    dotClass: 'bg-ok',
+    textClass: 'text-ok-ink',
   },
   connecting: {
     label: 'Connecting',
-    dotClass: 'bg-[#d4a359] animate-pulse',
-    textClass: 'text-[#e8c388]',
+    dotClass: 'bg-warn motion-safe:animate-pulse',
+    textClass: 'text-warn-ink',
   },
   disconnected: {
     label: 'Disconnected',
-    dotClass: 'bg-[#6b6b6b]',
-    textClass: 'text-[#949494]',
+    dotClass: 'bg-muted-dim',
+    textClass: 'text-muted',
   },
   unsupported: {
     label: 'Unsupported',
-    dotClass: 'bg-[#d47a7a]',
-    textClass: 'text-[#ebb0b0]',
+    dotClass: 'bg-danger',
+    textClass: 'text-danger-ink',
   },
 };
 
@@ -49,7 +49,7 @@ export function HeaderBar({
   const statusMeta = STATUS_META[status];
 
   return (
-    <header className="border-b border-white/10 bg-[#111111]">
+    <header className="border-b border-line bg-ground">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <a href="#main-content" className="dp-skip-link">
           Skip to content
@@ -62,14 +62,14 @@ export function HeaderBar({
             fill="none"
             aria-hidden="true"
           >
-            <circle cx="12" cy="12" r="9.5" stroke="#a08672" strokeWidth="1.5" />
-            <circle cx="12" cy="12" r="4.5" stroke="rgba(242, 242, 242, 0.32)" strokeWidth="1.25" />
-            <circle cx="12" cy="12" r="1.75" fill="#f2f2f2" />
+            <circle cx="12" cy="12" r="9.5" stroke="var(--color-action)" strokeWidth="1.5" />
+            <circle cx="12" cy="12" r="4.5" stroke="var(--color-line-strong)" strokeWidth="1.25" />
+            <circle cx="12" cy="12" r="1.75" fill="var(--color-ink)" />
           </svg>
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-lg font-medium tracking-[-0.03em] text-[#f2f2f2]">
+              <h1 className="text-lg font-medium tracking-[-0.03em] text-ink">
                 DawnPro Web
               </h1>
               <span
@@ -79,7 +79,7 @@ export function HeaderBar({
                 {statusMeta.label}
               </span>
             </div>
-            <p className="mt-0.5 truncate font-mono text-[13px] text-[#949494]">
+            <p className="mt-0.5 truncate font-mono text-[13px] text-muted">
               {deviceName || 'MOONDROP Dawn Pro'} · CS43131 Dual DAC
             </p>
           </div>
@@ -92,16 +92,19 @@ export function HeaderBar({
                 type="button"
                 onClick={onSync}
                 disabled={isBusy}
-                className="dp-btn dp-btn-secondary min-h-[44px]"
+                className="dp-btn dp-btn-secondary"
               >
-                <RefreshCw className={`h-4 w-4 ${isBusy ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <RefreshCw
+                  className={`h-4 w-4 ${isBusy ? 'motion-safe:animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
                 Sync
               </button>
               <button
                 type="button"
                 onClick={onDisconnect}
                 disabled={isBusy}
-                className="dp-btn dp-btn-danger min-h-[44px]"
+                className="dp-btn dp-btn-danger"
               >
                 <Unplug className="h-4 w-4" aria-hidden="true" />
                 Disconnect
@@ -112,7 +115,7 @@ export function HeaderBar({
               type="button"
               onClick={onConnect}
               disabled={isBusy || status === 'connecting' || status === 'unsupported'}
-              className="dp-btn dp-btn-primary min-h-[44px]"
+              className="dp-btn dp-btn-primary"
             >
               <Usb className="h-4 w-4" aria-hidden="true" />
               {status === 'connecting' ? 'Connecting…' : 'Connect Dawn Pro'}
@@ -122,9 +125,9 @@ export function HeaderBar({
           <button
             type="button"
             onClick={onOpenHelp}
-            className="dp-btn dp-btn-secondary min-h-[44px]"
+            className="dp-btn dp-btn-secondary"
           >
-            <HelpCircle className="h-4 w-4 text-[#949494]" aria-hidden="true" />
+            <HelpCircle className="h-4 w-4 text-muted" aria-hidden="true" />
             Setup Help
           </button>
         </div>
