@@ -205,14 +205,19 @@ export function loadPresets(storage?: Storage): Preset[] {
 }
 
 /**
- * Persists the given preset list to `localStorage`.
+ * Persists the given preset list to `localStorage`, returning `false` if storage is unavailable or throws.
  */
-export function savePresets(presets: Preset[], storage?: Storage): void {
+export function savePresets(presets: Preset[], storage?: Storage): boolean {
   const store = resolveStorage(storage);
   if (!store) {
-    return;
+    return false;
   }
-  store.setItem(STORAGE_KEY, JSON.stringify(presets));
+  try {
+    store.setItem(STORAGE_KEY, JSON.stringify(presets));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

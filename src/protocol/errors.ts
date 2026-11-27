@@ -26,7 +26,7 @@ function detectWindowsPlatform(): boolean {
   if (typeof navigator === 'undefined') {
     return false;
   }
-  return /win/i.test(navigator.userAgent ?? '');
+  return /windows|win32|win64/i.test(navigator.userAgent ?? '');
 }
 
 function extractErrorDetails(error: unknown): { name: string; message: string } {

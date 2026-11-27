@@ -23,6 +23,8 @@ function createFakeUsb(devices: USBDevice[] = [], requestDeviceImpl?: () => Prom
 }
 
 describe('App integration', () => {
+  const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+
   beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
@@ -30,6 +32,11 @@ describe('App integration', () => {
 
   afterEach(() => {
     cleanup();
+    if (originalClipboardDescriptor) {
+      Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
+    } else {
+      delete (navigator as { clipboard?: Clipboard }).clipboard;
+    }
   });
 
   it('shows Chromium compatibility notice when WebUSB is missing', () => {
@@ -283,5 +290,148 @@ describe('App integration', () => {
     // Escape closes the modal
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('commits inline preset rename on Enter and cancels without changes on Escape', async () => {
+    const fakeDevice = createFakeDevice();
+    const mock = new MockDawnProTransport();
+    const fakeUsb = createFakeUsb([fakeDevice]);
+
+    render(<App usbOverride={fakeUsb} createTransport={() => mock} delayMs={0} />);
+    await waitFor(() => expect(screen.getByText('Connected')).toBeInTheDocument());
+
+    fireEvent.change(screen.getByPlaceholderText(/preset name/i), { target: { value: 'Travel' } });
+    fireEvent.click(screen.getByRole('button', { name: /save preset/i }));
+    expect(screen.getByText('Travel')).toBeInTheDocument();
+
+    // Escape cancels rename without modifying preset name
+    const card = screen.getByText('Travel').closest('article')!;
+    fireEvent.click(within(card).getByRole('button', { name: /rename/i }));
+    const renameInputOnEsc = within(card).getByLabelText(/new preset name/i);
+    expect(renameInputOnEsc).toHaveFocus();
+    fireEvent.change(renameInputOnEsc, { target: { value: 'Should Discard' } });
+    fireEvent.keyDown(renameInputOnEsc, { key: 'Escape' });
+    expect(screen.getByText('Travel')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/new preset name/i)).not.toBeInTheDocument();
+
+    // Enter commits rename
+    fireEvent.click(within(card).getByRole('button', { name: /rename/i }));
+    const renameInputOnEnter = within(card).getByLabelText(/new preset name/i);
+    fireEvent.change(renameInputOnEnter, { target: { value: 'Studio' } });
+    fireEvent.keyDown(renameInputOnEnter, { key: 'Enter' });
+    expect(screen.getByText('Studio')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/new preset name/i)).not.toBeInTheDocument();
+  });
+
+  it('shows inline storage error when QuotaExceededError happens on preset save or import', async () => {
+    const fakeDevice = createFakeDevice();
+    const mock = new MockDawnProTransport();
+    const fakeUsb = createFakeUsb([fakeDevice]);
+
+    render(<App usbOverride={fakeUsb} createTransport={() => mock} delayMs={0} />);
+    await waitFor(() => expect(screen.getByText('Connected')).toBeInTheDocument());
+
+    fireEvent.change(screen.getByPlaceholderText(/preset name/i), { target: { value: 'Keep Me' } });
+    fireEvent.click(screen.getByRole('button', { name: /save preset/i }));
+    expect(screen.getByText('Keep Me')).toBeInTheDocument();
+
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+
+    fireEvent.change(screen.getByPlaceholderText(/preset name/i), { target: { value: 'Overflow' } });
+    fireEvent.click(screen.getByRole('button', { name: /save preset/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/storage/i);
+    expect(screen.queryByText('Overflow')).not.toBeInTheDocument();
+    expect(screen.getByText('Keep Me')).toBeInTheDocument();
+
+    const validFile = new File(
+      [
+        JSON.stringify({
+          version: 1,
+          exportedAt: '2026-11-27T00:00:00Z',
+          presets: [{ name: 'Desk', filter: 'Non-Oversampling', gain: 'Low', led: 'On', volume: 25 }],
+        }),
+      ],
+      'presets.json',
+      { type: 'application/json' }
+    );
+    const input = screen.getByLabelText(/import json/i) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [validFile] } });
+
+    await waitFor(() =>
+      expect(screen.getByText(/Failed to save imported presets to browser storage/i)).toBeInTheDocument()
+    );
+    expect(screen.queryByText('Desk')).not.toBeInTheDocument();
+    expect(screen.getByText('Keep Me')).toBeInTheDocument();
+  });
+
+  it('does not mark Copy button as Copied when navigator.clipboard is unavailable and updates only when writeText resolves', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: undefined,
+      configurable: true,
+    });
+
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+    fireEvent.click(screen.getByRole('button', { name: /setup help/i }));
+
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('tab', { name: /linux/i }));
+
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: /copy rule/i }));
+    });
+    expect(within(dialog).queryByText('Copied')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /copy rule/i })).toBeInTheDocument();
+
+    const writeText = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Clipboard denied'))
+      .mockResolvedValueOnce(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    // Rejected writeText must not show Copied
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: /copy rule/i }));
+    });
+    expect(within(dialog).queryByText('Copied')).not.toBeInTheDocument();
+
+    // Resolved writeText shows Copied
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: /copy rule/i }));
+    });
+    expect(within(dialog).getByText('Copied')).toBeInTheDocument();
+
+    // Closing and reopening resets Copied state
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /setup help/i }));
+    const reopenedDialog = screen.getByRole('dialog');
+    expect(within(reopenedDialog).queryByText('Copied')).not.toBeInTheDocument();
+  });
+
+  it('renders a single main landmark across unsupported, disconnected, and connected views', async () => {
+    render(<App usbOverride={undefined} />);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    cleanup();
+
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    cleanup();
+
+    const fakeDevice = createFakeDevice();
+    const mock = new MockDawnProTransport();
+    render(
+      <App
+        usbOverride={createFakeUsb([fakeDevice])}
+        createTransport={() => mock}
+        delayMs={0}
+      />
+    );
+    await waitFor(() => expect(screen.getByText('Connected')).toBeInTheDocument());
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 });

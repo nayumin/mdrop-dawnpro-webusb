@@ -15,15 +15,15 @@ export interface PresetsPanelProps {
   presets: Preset[];
   connected: boolean;
   isBusy: boolean;
-  onSaveCurrent: (name: string) => void;
+  onSaveCurrent: (name: string) => boolean | void;
   onApply: (preset: Preset, includeVolume: boolean) => void | Promise<void>;
-  onRename: (id: string, name: string) => void;
-  onDelete: (id: string) => void;
+  onRename: (id: string, name: string) => boolean | void;
+  onDelete: (id: string) => boolean | void;
   onExport: () => string;
   onImport: (rawJson: string) => ImportResult;
 }
 
-type ImportStatus =
+type PanelStatus =
   | { kind: 'success'; message: string }
   | { kind: 'error'; message: string }
   | null;
@@ -55,7 +55,7 @@ export function PresetsPanel({
   const [includeVolume, setIncludeVolume] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
-  const [importStatus, setImportStatus] = useState<ImportStatus>(null);
+  const [panelStatus, setPanelStatus] = useState<PanelStatus>(null);
 
   const controlsDisabled = !connected || isBusy;
 
@@ -64,7 +64,12 @@ export function PresetsPanel({
     if (controlsDisabled) {
       return;
     }
-    onSaveCurrent(presetName);
+    const saved = onSaveCurrent(presetName);
+    if (saved === false) {
+      setPanelStatus({ kind: 'error', message: 'Failed to save preset to browser storage.' });
+      return;
+    }
+    setPanelStatus((current) => (current?.kind === 'error' ? null : current));
     setPresetName('');
   };
 
@@ -88,16 +93,19 @@ export function PresetsPanel({
       return;
     }
 
+    let rawJson: string;
     try {
-      const rawJson = await readFileText(file);
-      const result = onImport(rawJson);
-      if (result.ok) {
-        setImportStatus({ kind: 'success', message: result.message });
-      } else {
-        setImportStatus({ kind: 'error', message: result.error });
-      }
+      rawJson = await readFileText(file);
     } catch {
-      setImportStatus({ kind: 'error', message: 'Failed to read the selected JSON file.' });
+      setPanelStatus({ kind: 'error', message: 'Failed to read the selected JSON file.' });
+      return;
+    }
+
+    const result = onImport(rawJson);
+    if (result.ok) {
+      setPanelStatus({ kind: 'success', message: result.message });
+    } else {
+      setPanelStatus({ kind: 'error', message: result.error });
     }
   };
 
@@ -113,10 +121,30 @@ export function PresetsPanel({
 
   const commitRename = (id: string) => {
     if (editingName.trim()) {
-      onRename(id, editingName);
+      const renamed = onRename(id, editingName);
+      if (renamed === false) {
+        setPanelStatus({
+          kind: 'error',
+          message: 'Failed to save renamed preset to browser storage.',
+        });
+        return;
+      }
+      setPanelStatus((current) => (current?.kind === 'error' ? null : current));
     }
     setEditingId(null);
     setEditingName('');
+  };
+
+  const handleDelete = (id: string) => {
+    const deleted = onDelete(id);
+    if (deleted === false) {
+      setPanelStatus({
+        kind: 'error',
+        message: 'Failed to update presets in browser storage.',
+      });
+      return;
+    }
+    setPanelStatus((current) => (current?.kind === 'error' ? null : current));
   };
 
   return (
@@ -194,20 +222,20 @@ export function PresetsPanel({
         </label>
       </div>
 
-      {importStatus && (
+      {panelStatus && (
         <div
-          role={importStatus.kind === 'error' ? 'alert' : 'status'}
+          role={panelStatus.kind === 'error' ? 'alert' : 'status'}
           className={`mt-3 flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs ${
-            importStatus.kind === 'error'
+            panelStatus.kind === 'error'
               ? 'border-rose-500/35 bg-rose-500/10 text-rose-200'
               : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
           }`}
         >
-          <span>{importStatus.message}</span>
+          <span>{panelStatus.message}</span>
           <button
             type="button"
-            onClick={() => setImportStatus(null)}
-            aria-label="Dismiss import message"
+            onClick={() => setPanelStatus(null)}
+            aria-label="Dismiss status message"
             className="rounded-md p-1 text-current/70 transition hover:bg-white/10 hover:text-current"
           >
             <X className="h-3.5 w-3.5" />
@@ -237,8 +265,18 @@ export function PresetsPanel({
                     <div className="flex items-center gap-2">
                       <input
                         type="text"
+                        autoFocus
                         value={editingName}
                         onChange={(event) => setEditingName(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            commitRename(preset.id);
+                          } else if (event.key === 'Escape') {
+                            event.preventDefault();
+                            cancelRename();
+                          }
+                        }}
                         aria-label="New preset name"
                         className="w-full rounded-lg border border-cyan-400/40 bg-[#131720] px-2.5 py-1.5 text-sm text-slate-100 focus:outline-none"
                       />
@@ -262,7 +300,9 @@ export function PresetsPanel({
                     </div>
                   ) : (
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-slate-100">{preset.name}</h3>
+                      <h3 className="min-w-0 break-words text-sm font-semibold text-slate-100">
+                        {preset.name}
+                      </h3>
                       <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px]">
                         <span className="rounded-md border border-cyan-400/25 bg-cyan-500/10 px-2 py-0.5 text-cyan-200">
                           Vol {preset.volume}
@@ -303,7 +343,7 @@ export function PresetsPanel({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onDelete(preset.id)}
+                    onClick={() => handleDelete(preset.id)}
                     className="inline-flex items-center gap-1 rounded-lg border border-rose-500/20 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-200 transition hover:border-rose-400/40 hover:bg-rose-500/20"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden="true" />

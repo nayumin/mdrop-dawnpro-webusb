@@ -203,8 +203,34 @@ describe('presets storage and JSON import/export', () => {
       },
     };
     const preset = createPreset('Injected', sampleState);
-    savePresets([preset], customStorage);
+    expect(savePresets([preset], customStorage)).toBe(true);
     expect(loadPresets(customStorage)).toEqual([preset]);
     expect(loadPresets()).toEqual([]);
+  });
+
+  it('returns false without throwing when storage throws QuotaExceededError or is unavailable', () => {
+    const quotaStorage: Storage = {
+      length: 0,
+      clear: () => {},
+      getItem: () => null,
+      key: () => null,
+      removeItem: () => {},
+      setItem: () => {
+        throw new DOMException('Storage quota exceeded', 'QuotaExceededError');
+      },
+    };
+    const preset = createPreset('Too Big', sampleState);
+    expect(savePresets([preset], quotaStorage)).toBe(false);
+
+    const setItemSpy = vi
+      .spyOn(window.localStorage, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('Storage quota exceeded', 'QuotaExceededError');
+      });
+    try {
+      expect(savePresets([preset])).toBe(false);
+    } finally {
+      setItemSpy.mockRestore();
+    }
   });
 });

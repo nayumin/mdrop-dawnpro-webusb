@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DawnProClient } from './client';
 import { MockDawnProTransport, WebUsbTransport } from './transport';
-import { DawnProError } from './errors';
+import { DawnProError, classifyWebUsbError } from './errors';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -367,5 +367,103 @@ describe('DawnProClient', () => {
       gain: 'Low',
       volume: 12,
     });
+  });
+
+  it('rejects all coalesced setVolume caller promises cleanly on disconnect() without unhandled rejections', async () => {
+    vi.useFakeTimers();
+    const mock = new MockDawnProTransport({ volume: 10 });
+    const client = new DawnProClient(mock, { delayMs: 100 });
+    const connectPromise = client.connect();
+    await vi.runAllTimersAsync();
+    await connectPromise;
+    mock.clearLog();
+
+    await vi.advanceTimersByTimeAsync(150);
+    const inFlightRead = client.readSettings();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const p1 = client.setVolume(20);
+    const p2 = client.setVolume(30);
+    const p3 = client.setVolume(40);
+    const settled = Promise.allSettled([inFlightRead, p1, p2, p3]);
+
+    const disconnectPromise = client.disconnect();
+    await vi.runAllTimersAsync();
+    await disconnectPromise;
+
+    const results = await settled;
+    expect(results[0].status).toBe('fulfilled');
+    for (const volResult of results.slice(1)) {
+      expect(volResult.status).toBe('rejected');
+      if (volResult.status === 'rejected') {
+        expect(volResult.reason).toBeInstanceOf(DawnProError);
+        expect((volResult.reason as DawnProError).code).toBe('disconnected');
+      }
+    }
+  });
+
+  it('rejects all coalesced setVolume caller promises cleanly on mid-queue USB transfer errors', async () => {
+    vi.useFakeTimers();
+    const mock = new MockDawnProTransport({ volume: 10 });
+    const client = new DawnProClient(mock, { delayMs: 100 });
+    const connectPromise = client.connect();
+    await vi.runAllTimersAsync();
+    await connectPromise;
+    mock.clearLog();
+
+    await vi.advanceTimersByTimeAsync(150);
+    const inFlightRead = client.readSettings();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const p1 = client.setVolume(22);
+    const p2 = client.setVolume(33);
+    const p3 = client.setVolume(44);
+    const settled = Promise.allSettled([inFlightRead, p1, p2, p3]);
+
+    mock.injectError(new DawnProError('transfer_failed', 'Mid-queue USB error'));
+    await vi.runAllTimersAsync();
+
+    const results = await settled;
+    expect(results[0].status).toBe('rejected');
+    for (const volResult of results.slice(1)) {
+      expect(volResult.status).toBe('rejected');
+      if (volResult.status === 'rejected') {
+        expect(volResult.reason).toBeInstanceOf(DawnProError);
+        expect((volResult.reason as DawnProError).code).toBe('transfer_failed');
+      }
+    }
+  });
+});
+
+describe('classifyWebUsbError', () => {
+  it('does not misclassify Darwin user agents as Windows while matching Windows/Win32/Win64', () => {
+    const originalUaDescriptor = Object.getOwnPropertyDescriptor(navigator, 'userAgent');
+    try {
+      Object.defineProperty(navigator, 'userAgent', {
+        value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0; Darwin) AppleWebKit/537.36',
+        configurable: true,
+      });
+      const macError = classifyWebUsbError(
+        new DOMException('Transfer error', 'NetworkError'),
+        'open'
+      );
+      expect(macError.code).toBe('transfer_failed');
+
+      Object.defineProperty(navigator, 'userAgent', {
+        value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        configurable: true,
+      });
+      const winError = classifyWebUsbError(
+        new DOMException('Access denied', 'NetworkError'),
+        'open'
+      );
+      expect(winError.code).toBe('windows_driver_required');
+    } finally {
+      if (originalUaDescriptor) {
+        Object.defineProperty(navigator, 'userAgent', originalUaDescriptor);
+      } else {
+        delete (navigator as { userAgent?: string }).userAgent;
+      }
+    }
   });
 });

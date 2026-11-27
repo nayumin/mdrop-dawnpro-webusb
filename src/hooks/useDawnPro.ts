@@ -49,10 +49,10 @@ export interface UseDawnProReturn {
   setFilter: (filter: FilterMode) => Promise<void>;
   setLed: (led: LedMode) => Promise<void>;
   presets: Preset[];
-  saveCurrentAsPreset: (name: string) => void;
+  saveCurrentAsPreset: (name: string) => boolean;
   applyPreset: (preset: Preset, includeVolume: boolean) => Promise<void>;
-  renamePresetById: (id: string, name: string) => void;
-  deletePresetById: (id: string) => void;
+  renamePresetById: (id: string, name: string) => boolean;
+  deletePresetById: (id: string) => boolean;
   exportPresets: () => string;
   importPresets: (rawJson: string) => ImportResult;
 }
@@ -206,13 +206,17 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
       const previousClient = clientRef.current;
       clientRef.current = null;
       activeDeviceRef.current = null;
-      if (previousClient) {
-        void previousClient.disconnect().catch(() => undefined);
-      }
 
       updateStatus('connecting');
       updateBusy(true);
       updateError(null);
+
+      if (previousClient) {
+        await previousClient.disconnect().catch(() => undefined);
+        if (!isMountedRef.current || sessionId !== connectSessionRef.current) {
+          return;
+        }
+      }
 
       const transport = createTransportRef.current(device);
       const client = new DawnProClient(transport, { delayMs: delayMsRef.current });
@@ -364,7 +368,14 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
         filters: [{ vendorId: DAWN_PRO_VID, productId: DAWN_PRO_PID }],
       });
     } catch (err) {
+      if (!isMountedRef.current) {
+        return;
+      }
       handleFailure(err, 'request');
+      return;
+    }
+
+    if (!isMountedRef.current) {
       return;
     }
 
@@ -492,18 +503,21 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
     [handleFailure, updateBusy, updateError, updateState]
   );
 
-  const saveCurrentAsPreset = useCallback((name: string): void => {
+  const saveCurrentAsPreset = useCallback((name: string): boolean => {
     const current = stateRef.current;
     if (!current) {
-      return;
+      return false;
     }
     const created = createPreset(name, current);
     const next = [...presetsRef.current, created];
+    if (!savePresets(next)) {
+      return false;
+    }
     presetsRef.current = next;
-    savePresets(next);
     if (isMountedRef.current) {
       setPresets(next);
     }
+    return true;
   }, []);
 
   const applyPreset = useCallback(
@@ -531,22 +545,31 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
     [handleFailure, updateBusy, updateError, updateState]
   );
 
-  const renamePresetById = useCallback((id: string, name: string): void => {
+  const renamePresetById = useCallback((id: string, name: string): boolean => {
     const next = renamePreset(presetsRef.current, id, name);
+    if (next === presetsRef.current) {
+      return true;
+    }
+    if (!savePresets(next)) {
+      return false;
+    }
     presetsRef.current = next;
-    savePresets(next);
     if (isMountedRef.current) {
       setPresets(next);
     }
+    return true;
   }, []);
 
-  const deletePresetById = useCallback((id: string): void => {
+  const deletePresetById = useCallback((id: string): boolean => {
     const next = deletePreset(presetsRef.current, id);
+    if (!savePresets(next)) {
+      return false;
+    }
     presetsRef.current = next;
-    savePresets(next);
     if (isMountedRef.current) {
       setPresets(next);
     }
+    return true;
   }, []);
 
   const exportPresets = useCallback((): string => {
@@ -556,8 +579,13 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
   const importPresets = useCallback((rawJson: string): ImportResult => {
     const result = importPresetsJson(presetsRef.current, rawJson);
     if (result.ok) {
+      if (!savePresets(result.presets)) {
+        return {
+          ok: false,
+          error: 'Failed to save imported presets to browser storage.',
+        };
+      }
       presetsRef.current = result.presets;
-      savePresets(result.presets);
       if (isMountedRef.current) {
         setPresets(result.presets);
       }

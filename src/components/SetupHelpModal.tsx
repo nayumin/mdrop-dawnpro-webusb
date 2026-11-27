@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Terminal, Usb, X } from 'lucide-react';
 import type { DawnProErrorCode } from '../protocol/errors';
 
@@ -27,9 +27,30 @@ function detectDefaultTab(): SetupTab {
 export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps) {
   const [activeTab, setActiveTab] = useState<SetupTab>(() => detectDefaultTab());
   const [copiedId, setCopiedId] = useState<'rule' | 'cmd' | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+  const openRef = useRef(open);
+  openRef.current = open;
+
+  const clearCopyTimer = useCallback(() => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      clearCopyTimer();
+    };
+  }, [clearCopyTimer]);
 
   useEffect(() => {
     if (!open) {
+      clearCopyTimer();
+      setCopiedId(null);
       return;
     }
     if (errorCode === 'windows_driver_required') {
@@ -46,18 +67,28 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, errorCode, onClose]);
+  }, [open, errorCode, onClose, clearCopyTimer]);
 
   if (!open) {
     return null;
   }
 
-  const handleCopy = async (text: string, id: 'rule' | 'cmd') => {
+  const copyText = async (text: string, id: 'rule' | 'cmd') => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      return;
+    }
     try {
-      await navigator.clipboard?.writeText(text);
+      await navigator.clipboard.writeText(text);
+      if (!isMountedRef.current || !openRef.current) {
+        return;
+      }
+      clearCopyTimer();
       setCopiedId(id);
-      window.setTimeout(() => {
-        setCopiedId((current) => (current === id ? null : current));
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        if (isMountedRef.current) {
+          setCopiedId((current) => (current === id ? null : current));
+        }
       }, 2000);
     } catch {
       // Clipboard API may be unavailable in restricted contexts.
@@ -221,7 +252,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                 </code>
                 <button
                   type="button"
-                  onClick={() => void handleCopy(UDEV_RULE, 'rule')}
+                  onClick={() => void copyText(UDEV_RULE, 'rule')}
                   className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-[#171d29] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition hover:border-cyan-400/40"
                 >
                   {copiedId === 'rule' ? (
@@ -248,7 +279,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                 </code>
                 <button
                   type="button"
-                  onClick={() => void handleCopy(UDEV_RELOAD_CMD, 'cmd')}
+                  onClick={() => void copyText(UDEV_RELOAD_CMD, 'cmd')}
                   className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-[#171d29] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition hover:border-cyan-400/40"
                 >
                   {copiedId === 'cmd' ? (

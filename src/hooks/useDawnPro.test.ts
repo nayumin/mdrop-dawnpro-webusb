@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDawnPro } from './useDawnPro';
-import { MockDawnProTransport } from '../protocol/transport';
+import { MockDawnProTransport, type UsbTransport } from '../protocol/transport';
 import { DawnProError } from '../protocol/errors';
 import { DAWN_PRO_PID, DAWN_PRO_VID } from '../protocol/constants';
 
@@ -26,6 +26,10 @@ function createFakeUsb(initialDevices: USBDevice[] = []) {
 describe('useDawnPro', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('reports unsupported status when WebUSB is unavailable', () => {
@@ -261,5 +265,173 @@ describe('useDawnPro', () => {
       window.dispatchEvent(new Event('focus'));
     });
     await waitFor(() => expect(result.current.state?.volume).toBe(44));
+  });
+
+  it('awaits previousClient.disconnect() before opening a new device in connectToDevice', async () => {
+    const device1 = {
+      vendorId: DAWN_PRO_VID,
+      productId: DAWN_PRO_PID,
+      productName: 'Dawn Pro #1',
+    } as USBDevice;
+    const device2 = {
+      vendorId: DAWN_PRO_VID,
+      productId: DAWN_PRO_PID,
+      productName: 'Dawn Pro #2',
+    } as USBDevice;
+
+    let resolveClose!: () => void;
+    const closePromise = new Promise<void>((resolve) => {
+      resolveClose = resolve;
+    });
+
+    const mock1 = new MockDawnProTransport({ volume: 15 });
+    const closeSpy1 = vi.spyOn(mock1, 'close').mockImplementation(async () => {
+      await closePromise;
+    });
+    const mock2 = new MockDawnProTransport({ volume: 35 });
+    const openSpy2 = vi.spyOn(mock2, 'open');
+
+    const createTransport = vi.fn((device: USBDevice): UsbTransport =>
+      device === device1 ? mock1 : mock2
+    );
+
+    const usb = createFakeUsb([device1]);
+    usb.requestDevice.mockResolvedValue(device2);
+
+    const { result } = renderHook(() =>
+      useDawnPro({ usb: usb as unknown as USB, createTransport, delayMs: 0 })
+    );
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+
+    let reconnectPromise!: Promise<void>;
+    await act(async () => {
+      reconnectPromise = result.current.connect();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(closeSpy1).toHaveBeenCalledTimes(1);
+    expect(openSpy2).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveClose();
+      await reconnectPromise;
+    });
+
+    expect(openSpy2).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe('connected');
+    expect(result.current.deviceName).toBe('Dawn Pro #2');
+    expect(result.current.state?.volume).toBe(35);
+  });
+
+  it('does not open resolved device when unmounted while requestDevice() is pending', async () => {
+    const fakeDevice = {
+      vendorId: DAWN_PRO_VID,
+      productId: DAWN_PRO_PID,
+      productName: 'MOONDROP Dawn Pro',
+    } as USBDevice;
+    let resolveRequest!: (device: USBDevice) => void;
+    const usb = createFakeUsb([]);
+    usb.requestDevice.mockImplementation(
+      () =>
+        new Promise<USBDevice>((resolve) => {
+          resolveRequest = resolve;
+        })
+    );
+    const mock = new MockDawnProTransport();
+    const createTransport = vi.fn(() => mock);
+    const openSpy = vi.spyOn(mock, 'open');
+
+    const { result, unmount } = renderHook(() =>
+      useDawnPro({ usb: usb as unknown as USB, createTransport, delayMs: 0 })
+    );
+
+    let connectPromise!: Promise<void>;
+    act(() => {
+      connectPromise = result.current.connect();
+    });
+    await waitFor(() => expect(usb.requestDevice).toHaveBeenCalledTimes(1));
+
+    unmount();
+
+    await act(async () => {
+      resolveRequest(fakeDevice);
+      await connectPromise;
+    });
+
+    expect(createTransport).not.toHaveBeenCalled();
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  it('preserves in-memory presets when QuotaExceededError occurs during save, rename, delete, or import', async () => {
+    const fakeDevice = {
+      vendorId: DAWN_PRO_VID,
+      productId: DAWN_PRO_PID,
+      productName: 'MOONDROP Dawn Pro',
+    } as USBDevice;
+    const usb = createFakeUsb([fakeDevice]);
+    const mock = new MockDawnProTransport({ volume: 24 });
+
+    const { result } = renderHook(() =>
+      useDawnPro({ usb: usb as unknown as USB, createTransport: () => mock, delayMs: 0 })
+    );
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+
+    let savedOk = false;
+    act(() => {
+      savedOk = result.current.saveCurrentAsPreset('Initial') as unknown as boolean;
+    });
+    expect(savedOk).toBe(true);
+    expect(result.current.presets).toHaveLength(1);
+    const initialId = result.current.presets[0].id;
+
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+
+    let saveBlocked = true;
+    act(() => {
+      saveBlocked = result.current.saveCurrentAsPreset('Overflow') as unknown as boolean;
+    });
+    expect(saveBlocked).toBe(false);
+    expect(result.current.presets.map((p) => p.name)).toEqual(['Initial']);
+
+    let renameBlocked = true;
+    act(() => {
+      renameBlocked = result.current.renamePresetById(initialId, 'Renamed') as unknown as boolean;
+    });
+    expect(renameBlocked).toBe(false);
+    expect(result.current.presets.map((p) => p.name)).toEqual(['Initial']);
+
+    let deleteBlocked = true;
+    act(() => {
+      deleteBlocked = result.current.deletePresetById(initialId) as unknown as boolean;
+    });
+    expect(deleteBlocked).toBe(false);
+    expect(result.current.presets).toHaveLength(1);
+
+    let importResult!: ReturnType<typeof result.current.importPresets>;
+    act(() => {
+      importResult = result.current.importPresets(
+        JSON.stringify({
+          version: 1,
+          exportedAt: '2026-11-27T00:00:00Z',
+          presets: [
+            {
+              name: 'Imported',
+              filter: 'Non-Oversampling',
+              gain: 'High',
+              led: 'Off',
+              volume: 40,
+            },
+          ],
+        })
+      );
+    });
+    expect(importResult).toEqual({
+      ok: false,
+      error: 'Failed to save imported presets to browser storage.',
+    });
+    expect(result.current.presets.map((p) => p.name)).toEqual(['Initial']);
   });
 });

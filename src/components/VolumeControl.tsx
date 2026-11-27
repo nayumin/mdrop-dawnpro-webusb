@@ -165,7 +165,7 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
             aria-label="Hardware volume"
             onChange={(e) => onChange(clampVolume(Number(e.target.value)))}
             onKeyDown={handleKeyDown}
-            className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[#0b0d12] accent-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="dawnpro-slider h-2 w-full cursor-pointer rounded-full bg-transparent disabled:cursor-not-allowed disabled:opacity-50"
           />
 
           <button
