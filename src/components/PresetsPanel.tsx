@@ -148,35 +148,32 @@ export function PresetsPanel({
   };
 
   return (
-    <section
-      aria-labelledby="presets-heading"
-      className="rounded-2xl border border-white/10 bg-[#131720] p-5 shadow-[0_12px_40px_rgba(0,0,0,0.45)] sm:p-6"
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section aria-labelledby="presets-heading" className="dp-card p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2
             id="presets-heading"
-            className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-300"
+            className="text-[15px] font-medium tracking-[-0.01em] text-[#f2f2f2]"
           >
-            Sound Profiles & Presets
+            Sound profiles & presets
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-[13px] text-[#949494]">
             Stored locally in this browser. Importing JSON merges profiles without writing to hardware.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0d1017] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-white/20 hover:bg-[#171d29]"
+            className="dp-btn dp-btn-secondary min-h-[40px]"
           >
-            <Download className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+            <Download className="h-4 w-4 text-[#949494]" aria-hidden="true" />
             Export JSON
           </button>
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-[#0d1017] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-white/20 hover:bg-[#171d29]">
-            <Upload className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+          <label className="dp-btn dp-btn-secondary min-h-[40px]">
+            <Upload className="h-4 w-4 text-[#949494]" aria-hidden="true" />
             <span>Import JSON</span>
             <input
               type="file"
@@ -189,9 +186,9 @@ export function PresetsPanel({
         </div>
       </div>
 
-      {/* Save Current Settings Form & Apply Volume Toggle */}
-      <div className="mt-4 flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0d1017] p-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <form onSubmit={handleSaveSubmit} className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+      {/* Save Current Settings Bar */}
+      <div className="mt-5 flex flex-col gap-3 border-y border-white/10 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <form onSubmit={handleSaveSubmit} className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
           <input
             type="text"
             value={presetName}
@@ -199,24 +196,24 @@ export function PresetsPanel({
             placeholder="Preset name"
             disabled={controlsDisabled}
             aria-label="Preset name"
-            className="w-full rounded-xl border border-white/10 bg-[#131720] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-xs"
+            className="h-11 w-full rounded-lg border border-white/12 bg-[#161616] px-3.5 text-sm text-[#f2f2f2] placeholder:text-[#787878] focus:border-[#a08672] focus:outline-none disabled:cursor-not-allowed disabled:opacity-45 sm:max-w-xs"
           />
           <button
             type="submit"
             disabled={controlsDisabled}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-3.5 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-300/60 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+            className="dp-btn dp-btn-primary h-11 shrink-0"
           >
-            <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+            <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
             Save Preset
           </button>
         </form>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-300 select-none">
+        <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-[#d6d6d6] select-none">
           <input
             type="checkbox"
             checked={includeVolume}
             onChange={(event) => setIncludeVolume(event.target.checked)}
-            className="h-4 w-4 rounded border-white/20 bg-[#131720] accent-cyan-400"
+            className="h-4 w-4 rounded border-white/25 bg-[#161616] accent-[#a08672]"
           />
           <span>Include volume</span>
         </label>
@@ -225,10 +222,10 @@ export function PresetsPanel({
       {panelStatus && (
         <div
           role={panelStatus.kind === 'error' ? 'alert' : 'status'}
-          className={`mt-3 flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs ${
+          className={`mt-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-[13px] ${
             panelStatus.kind === 'error'
-              ? 'border-rose-500/35 bg-rose-500/10 text-rose-200'
-              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+              ? 'border-[#d47a7a]/40 bg-[#d47a7a]/10 text-[#f2c8c8]'
+              : 'border-[#76b39d]/35 bg-[#76b39d]/10 text-[#c4e6d8]'
           }`}
         >
           <span>{panelStatus.message}</span>
@@ -238,27 +235,27 @@ export function PresetsPanel({
             aria-label="Dismiss status message"
             className="rounded-md p-1 text-current/70 transition hover:bg-white/10 hover:text-current"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
       {/* Preset List */}
       {presets.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-white/10 bg-[#0b0d12]/60 px-4 py-8 text-center">
-          <p className="text-sm font-medium text-slate-300">No presets saved yet</p>
-          <p className="mt-1 text-xs text-slate-500">
+        <div className="mt-5 rounded-xl border border-dashed border-white/12 bg-[#161616] px-4 py-8 text-center">
+          <p className="text-sm font-medium text-[#d6d6d6]">No presets saved yet</p>
+          <p className="mt-1 text-[13px] text-[#949494]">
             Connect your Dawn Pro to save your current DAC settings, or import a JSON preset file.
           </p>
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
           {presets.map((preset) => {
             const isEditing = editingId === preset.id;
             return (
               <article
                 key={preset.id}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-[#0d1017] p-4 transition hover:border-white/20"
+                className="flex flex-col justify-between gap-3.5 rounded-xl border border-white/10 bg-[#161616] p-4 transition-colors duration-150 hover:border-white/20"
               >
                 <div className="space-y-2">
                   {isEditing ? (
@@ -278,75 +275,73 @@ export function PresetsPanel({
                           }
                         }}
                         aria-label="New preset name"
-                        className="w-full rounded-lg border border-cyan-400/40 bg-[#131720] px-2.5 py-1.5 text-sm text-slate-100 focus:outline-none"
+                        className="h-10 w-full rounded-lg border border-[#a08672] bg-[#111111] px-3 text-sm text-[#f2f2f2] focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => commitRename(preset.id)}
                         aria-label="Save"
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25"
+                        className="dp-btn min-h-[40px] border-[#76b39d]/40 bg-[#76b39d]/15 px-3 py-1.5 text-[13px] font-medium text-[#d4efe3] hover:bg-[#76b39d]/25"
                       >
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Check className="h-4 w-4" aria-hidden="true" />
                         Save
                       </button>
                       <button
                         type="button"
                         onClick={cancelRename}
                         aria-label="Cancel rename"
-                        className="rounded-lg border border-white/10 bg-[#131720] p-1.5 text-slate-400 hover:text-white"
+                        className="dp-btn dp-btn-secondary min-h-[40px] px-2.5"
                       >
-                        <X className="h-3.5 w-3.5" />
+                        <X className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="min-w-0 break-words text-sm font-semibold text-slate-100">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <h3 className="min-w-0 break-words text-[15px] font-medium text-[#f2f2f2]">
                         {preset.name}
                       </h3>
-                      <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px]">
-                        <span className="rounded-md border border-cyan-400/25 bg-cyan-500/10 px-2 py-0.5 text-cyan-200">
+                      <div className="flex shrink-0 items-center gap-1.5 font-mono text-[13px]">
+                        <span className="rounded-md border border-[#a08672]/35 bg-[#a08672]/12 px-2 py-0.5 text-[#e5d6c8]">
                           Vol {preset.volume}
                         </span>
-                        <span className="rounded-md border border-white/10 bg-[#131720] px-2 py-0.5 text-slate-300">
+                        <span className="rounded-md border border-white/10 bg-[#111111] px-2 py-0.5 text-[#d6d6d6]">
                           {preset.gain} Gain
                         </span>
                       </div>
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[#949494]">
                     <span>{preset.filter}</span>
-                    <span aria-hidden="true" className="text-slate-600">
-                      ·
-                    </span>
+                    <span aria-hidden="true">·</span>
                     <span>LED: {preset.led}</span>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/5 pt-2.5">
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-3">
                   <button
                     type="button"
                     disabled={controlsDisabled}
                     onClick={() => void onApply(preset, includeVolume)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition hover:border-cyan-300/60 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="dp-btn min-h-[38px] border-[#a08672]/45 bg-[#a08672]/15 px-3 py-1.5 text-[13px] font-semibold text-[#f2f2f2] hover:border-[#a08672] hover:bg-[#a08672]/25"
                   >
-                    <Play className="h-3 w-3" aria-hidden="true" />
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
                     Apply
                   </button>
                   <button
                     type="button"
                     onClick={() => startRename(preset)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#131720] px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:text-white"
+                    className="dp-btn dp-btn-secondary min-h-[38px] px-3 py-1.5 text-[13px]"
                   >
-                    <Pencil className="h-3 w-3" aria-hidden="true" />
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     Rename
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(preset.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/20 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-200 transition hover:border-rose-400/40 hover:bg-rose-500/20"
+                    className="dp-btn dp-btn-danger min-h-[38px] px-3 py-1.5 text-[13px]"
                   >
-                    <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Delete
                   </button>
                 </div>

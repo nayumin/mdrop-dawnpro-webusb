@@ -27,15 +27,15 @@ const FILTER_HINTS: Record<FilterMode, string> = {
 
 const LED_INDICATOR_STYLES: Record<LedMode, { dotClass: string; subtitle: string }> = {
   On: {
-    dotClass: 'bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]',
+    dotClass: 'bg-[#a08672]',
     subtitle: 'Lit',
   },
   'Temporarily Off': {
-    dotClass: 'bg-cyan-400/35 ring-1 ring-cyan-400/40',
+    dotClass: 'bg-[#a08672]/45 ring-1 ring-[#a08672]/55',
     subtitle: 'Dimmed',
   },
   Off: {
-    dotClass: 'bg-slate-700 border border-white/15',
+    dotClass: 'bg-[#3d3d3d] border border-white/15',
     subtitle: 'Off',
   },
 };
@@ -50,24 +50,21 @@ export function ControlPanel({
   const activeLedMeta = LED_INDICATOR_STYLES[state.led];
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {/* Gain Stage */}
-        <section
-          aria-labelledby="gain-heading"
-          className="rounded-2xl border border-white/10 bg-[#131720] p-5 shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
-        >
-          <div className="flex items-center justify-between">
+        <section aria-labelledby="gain-heading" className="dp-card p-6">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Gauge className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+              <Gauge className="h-4 w-4 text-[#a08672]" aria-hidden="true" />
               <h2
                 id="gain-heading"
-                className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-300"
+                className="text-[15px] font-medium tracking-[-0.01em] text-[#f2f2f2]"
               >
-                Gain Stage
+                Gain stage
               </h2>
             </div>
-            <span className="font-mono text-xs text-cyan-300">{state.gain}</span>
+            <span className="font-mono text-[13px] text-[#a08672]">{state.gain}</span>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-2.5" role="group" aria-label="Gain mode">
@@ -80,10 +77,10 @@ export function ControlPanel({
                   aria-pressed={selected}
                   disabled={disabled}
                   onClick={() => onGainChange(option)}
-                  className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`min-h-[44px] cursor-pointer rounded-lg border px-3.5 py-2.5 text-sm font-medium transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
                     selected
-                      ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-100 shadow-[0_0_16px_rgba(34,211,238,0.14)]'
-                      : 'border-white/10 bg-[#0d1017] text-slate-300 hover:border-white/20 hover:text-white'
+                      ? 'border-[#a08672] bg-[#a08672]/15 text-[#f2f2f2]'
+                      : 'border-white/12 bg-[#161616] text-[#d6d6d6] hover:border-white/25 hover:text-[#f2f2f2]'
                   }`}
                 >
                   {option} Gain
@@ -91,30 +88,27 @@ export function ControlPanel({
               );
             })}
           </div>
-          <p className="mt-3 text-xs text-slate-400">
+          <p className="mt-3 text-[13px] leading-relaxed text-[#949494]">
             Switching gain re-reads hardware volume automatically.
           </p>
         </section>
 
         {/* LED Indicator */}
-        <section
-          aria-labelledby="led-heading"
-          className="rounded-2xl border border-white/10 bg-[#131720] p-5 shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
-        >
-          <div className="flex items-center justify-between">
+        <section aria-labelledby="led-heading" className="dp-card p-6">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Lightbulb className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+              <Lightbulb className="h-4 w-4 text-[#a08672]" aria-hidden="true" />
               <h2
                 id="led-heading"
-                className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-300"
+                className="text-[15px] font-medium tracking-[-0.01em] text-[#f2f2f2]"
               >
-                LED Status
+                LED status
               </h2>
             </div>
-            <span className="inline-flex items-center gap-2 font-mono text-xs text-slate-300">
+            <span className="inline-flex items-center gap-2 font-mono text-[13px] text-[#d6d6d6]">
               <span
                 data-testid="led-indicator-dot"
-                className={`h-2.5 w-2.5 rounded-full transition-all ${activeLedMeta.dotClass}`}
+                className={`h-2.5 w-2.5 rounded-full transition-colors ${activeLedMeta.dotClass}`}
                 aria-hidden="true"
               />
               {state.led}
@@ -132,46 +126,47 @@ export function ControlPanel({
                   aria-pressed={selected}
                   disabled={disabled}
                   onClick={() => onLedChange(option)}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-center transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-center transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
                     selected
-                      ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-100 shadow-[0_0_16px_rgba(34,211,238,0.14)]'
-                      : 'border-white/10 bg-[#0d1017] text-slate-300 hover:border-white/20 hover:text-white'
+                      ? 'border-[#a08672] bg-[#a08672]/15 text-[#f2f2f2]'
+                      : 'border-white/12 bg-[#161616] text-[#d6d6d6] hover:border-white/25 hover:text-[#f2f2f2]'
                   }`}
                 >
                   <span
                     className={`h-2 w-2 rounded-full ${indicator.dotClass}`}
                     aria-hidden="true"
                   />
-                  <span className="text-xs font-medium leading-tight">{option}</span>
+                  <span className="text-[13px] font-medium leading-tight">{option}</span>
                 </button>
               );
             })}
           </div>
-          <p className="mt-3 text-xs text-slate-400">
+          <p className="mt-3 text-[13px] leading-relaxed text-[#949494]">
             Status LED indicator: {activeLedMeta.subtitle.toLowerCase()}.
           </p>
         </section>
       </div>
 
       {/* DAC Digital Filter */}
-      <section
-        aria-labelledby="filter-heading"
-        className="rounded-2xl border border-white/10 bg-[#131720] p-5 shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
-      >
-        <div className="flex items-center justify-between">
+      <section aria-labelledby="filter-heading" className="dp-card p-6">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+            <Sliders className="h-4 w-4 text-[#a08672]" aria-hidden="true" />
             <h2
               id="filter-heading"
-              className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-300"
+              className="text-[15px] font-medium tracking-[-0.01em] text-[#f2f2f2]"
             >
-              DAC Digital Filter
+              DAC digital filter
             </h2>
           </div>
-          <span className="font-mono text-[11px] text-slate-400">CS43131 · 5 Modes</span>
+          <span className="font-mono text-[13px] text-[#949494]">CS43131 · 5 modes</span>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="group" aria-label="DAC digital filter">
+        <div
+          className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+          role="group"
+          aria-label="DAC digital filter"
+        >
           {FILTER_OPTIONS.map((filter) => {
             const selected = state.filter === filter;
             return (
@@ -181,19 +176,19 @@ export function ControlPanel({
                 aria-pressed={selected}
                 disabled={disabled}
                 onClick={() => onFilterChange(filter)}
-                className={`rounded-xl border p-3.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`min-h-[44px] cursor-pointer rounded-xl border p-3.5 text-left transition duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
                   selected
-                    ? 'border-cyan-400/50 bg-cyan-500/12 text-white shadow-[0_0_18px_rgba(34,211,238,0.12)]'
-                    : 'border-white/10 bg-[#0d1017] text-slate-200 hover:border-white/20 hover:bg-[#111520]'
+                    ? 'border-[#a08672] bg-[#a08672]/12 text-[#f2f2f2]'
+                    : 'border-white/10 bg-[#161616] text-[#e6e6e6] hover:border-white/25 hover:bg-[#202020]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium">{filter}</span>
                   {selected && (
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#a08672]" aria-hidden="true" />
                   )}
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                <p className="mt-1 text-[13px] leading-relaxed text-[#949494]">
                   {FILTER_HINTS[filter]}
                 </p>
               </button>

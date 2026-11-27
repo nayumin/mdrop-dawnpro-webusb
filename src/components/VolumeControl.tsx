@@ -78,26 +78,26 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
   return (
     <section
       aria-labelledby="volume-control-heading"
-      className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#131720] p-5 shadow-[0_12px_40px_rgba(0,0,0,0.45)] sm:p-6"
+      className="dp-card flex h-full flex-col justify-between p-6"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Volume2 className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+          <Volume2 className="h-4 w-4 text-[#a08672]" aria-hidden="true" />
           <h2
             id="volume-control-heading"
-            className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-300"
+            className="text-[15px] font-medium tracking-[-0.01em] text-[#f2f2f2]"
           >
-            Hardware Volume
+            Hardware volume
           </h2>
         </div>
-        <span className="rounded-md border border-white/10 bg-[#0b0d12] px-2 py-0.5 font-mono text-[11px] text-slate-400">
+        <span className="font-mono text-[13px] tabular-nums text-[#949494]">
           {percent}% · {VOLUME_MIN}–{VOLUME_MAX}
         </span>
       </div>
 
-      {/* Rotary Arc Gauge */}
-      <div className="my-5 flex items-center justify-center">
-        <div className="relative flex h-52 w-52 items-center justify-center rounded-full border border-white/10 bg-gradient-to-b from-[#191f2c] to-[#0d1017] shadow-[inset_0_2px_12px_rgba(255,255,255,0.04),0_14px_30px_rgba(0,0,0,0.5)]">
+      {/* Architectural 270° Rotary Arc */}
+      <div className="my-6 flex items-center justify-center">
+        <div className="relative flex h-52 w-52 items-center justify-center">
           <svg
             viewBox="0 0 200 200"
             className="h-full w-full -rotate-[225deg]"
@@ -108,8 +108,8 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
               cy="100"
               r={ARC_RADIUS}
               fill="none"
-              stroke="rgba(255,255,255,0.08)"
-              strokeWidth="10"
+              stroke="rgba(242, 242, 242, 0.1)"
+              strokeWidth="7"
               strokeLinecap="round"
               strokeDasharray={`${ARC_LENGTH} ${ARC_CIRCUMFERENCE}`}
             />
@@ -118,25 +118,23 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
               cy="100"
               r={ARC_RADIUS}
               fill="none"
-              stroke="#22d3ee"
-              strokeWidth="10"
+              stroke="#a08672"
+              strokeWidth="7"
               strokeLinecap="round"
               strokeDasharray={`${filledLength} ${ARC_CIRCUMFERENCE}`}
               className="transition-[stroke-dasharray] duration-100"
             />
           </svg>
 
-          <div className="absolute inset-6 flex flex-col items-center justify-center rounded-full border border-white/10 bg-[#0b0d12]/90 shadow-inner">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-              Level
-            </span>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-[13px] font-medium text-[#949494]">Level</span>
             <output
               htmlFor="dawnpro-volume-slider"
-              className="mt-0.5 font-mono text-5xl font-semibold tabular-nums tracking-tight text-[#f1f5f9]"
+              className="mt-0.5 font-mono text-5xl font-medium tabular-nums tracking-[-0.04em] text-[#f2f2f2]"
             >
               {safeVolume}
             </output>
-            <span className="mt-1 font-mono text-xs text-slate-400">/ {VOLUME_MAX}</span>
+            <span className="mt-1 font-mono text-[13px] text-[#949494]">/ {VOLUME_MAX}</span>
           </div>
         </div>
       </div>
@@ -149,9 +147,9 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
             onClick={() => handleStep(-1)}
             disabled={disabled || safeVolume <= VOLUME_MIN}
             aria-label="Decrease volume"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#1a202c] text-slate-200 transition hover:border-cyan-400/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="dp-btn dp-btn-secondary h-11 w-11 shrink-0 p-0"
           >
-            <Minus className="h-4 w-4" />
+            <Minus className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <input
@@ -165,7 +163,7 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
             aria-label="Hardware volume"
             onChange={(e) => onChange(clampVolume(Number(e.target.value)))}
             onKeyDown={handleKeyDown}
-            className="dawnpro-slider h-2 w-full cursor-pointer rounded-full bg-transparent disabled:cursor-not-allowed disabled:opacity-50"
+            className="dawnpro-slider h-2 w-full cursor-pointer rounded-full bg-transparent disabled:cursor-not-allowed disabled:opacity-45"
           />
 
           <button
@@ -173,14 +171,14 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
             onClick={() => handleStep(1)}
             disabled={disabled || safeVolume >= VOLUME_MAX}
             aria-label="Increase volume"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#1a202c] text-slate-200 transition hover:border-cyan-400/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="dp-btn dp-btn-secondary h-11 w-11 shrink-0 p-0"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="text-center text-[11px] text-slate-500">
-          Use slider, −/+ buttons, or Arrow / Home / End keys
+        <p className="text-center text-[13px] text-[#949494]">
+          Slider, −/+ buttons, or Arrow, Page, Home, and End keys
         </p>
       </div>
     </section>
