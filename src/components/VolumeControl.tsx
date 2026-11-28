@@ -75,22 +75,20 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
   return (
     <section
       aria-labelledby="volume-control-heading"
-      className="dp-card p-6 sm:p-7"
+      className="dp-panel flex h-full flex-col justify-between p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Volume2 className="h-4 w-4 text-action" aria-hidden="true" />
+            <Volume2 className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2
               id="volume-control-heading"
-              className="text-[15px] font-medium tracking-[-0.01em] text-ink"
+              className="text-base font-medium tracking-[-0.02em] text-ink"
             >
               Hardware volume
             </h2>
           </div>
-          <p className="text-[13px] text-muted">
-            60-step CS43131 hardware attenuator
-          </p>
+          <p className="text-[13px] text-muted">60-step CS43131 hardware attenuator</p>
         </div>
 
         <div className="flex items-baseline gap-2.5">
@@ -101,14 +99,14 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
             {safeVolume}
           </output>
           <span className="font-mono text-base tabular-nums text-muted">/ {VOLUME_MAX}</span>
-          <span className="rounded-md border border-action/30 bg-action/12 px-2 py-0.5 font-mono text-[13px] tabular-nums text-action-soft">
+          <span className="bg-action px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-action-ink">
             {percent}%
           </span>
         </div>
       </div>
 
-      {/* 60-Step Calibrated Hardware Meter Aligned Over Fader Track */}
-      <div className="mt-6 grid grid-cols-[44px_1fr_44px] items-center gap-x-3 gap-y-2">
+      {/* 60-Step Calibrated Hardware Meter Aligned Over Square Fader Track */}
+      <div className="mt-6 grid grid-cols-[44px_1fr_44px] items-center gap-x-3 gap-y-2.5">
         <div className="col-start-2 px-1.5">
           <svg
             viewBox="0 0 600 38"
@@ -130,14 +128,14 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
                   y={y}
                   width={4}
                   height={height}
-                  fill={isLit ? 'var(--color-action)' : 'var(--color-line-strong)'}
+                  fill={isLit ? 'var(--color-accent)' : 'var(--color-line)'}
                 />
               );
             })}
           </svg>
 
           <div
-            className="mt-1.5 flex items-center justify-between font-mono text-[13px] tabular-nums text-muted"
+            className="mt-1.5 flex items-center justify-between font-mono text-xs tabular-nums text-muted"
             aria-hidden="true"
           >
             {SCALE_MARKS.map((mark) => (
@@ -167,7 +165,7 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
           aria-label="Hardware volume"
           onChange={(e) => onChange(clampVolume(Number(e.target.value)))}
           onKeyDown={handleKeyDown}
-          className="dawnpro-slider col-start-2 row-start-2 h-11 w-full cursor-pointer rounded-full bg-transparent disabled:cursor-not-allowed disabled:opacity-45"
+          className="dawnpro-slider col-start-2 row-start-2 h-11 w-full cursor-pointer bg-transparent disabled:cursor-not-allowed disabled:opacity-40"
         />
 
         <button
