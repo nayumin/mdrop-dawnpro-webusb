@@ -25,19 +25,27 @@ function createFakeUsb(devices: USBDevice[] = [], requestDeviceImpl?: () => Prom
 
 describe('App integration', () => {
   const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  const originalMatchMediaDescriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
 
   beforeEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
     localStorage.setItem(DISCLAIMER_STORAGE_KEY, '1');
+    delete document.documentElement.dataset.motion;
   });
 
   afterEach(() => {
     cleanup();
+    delete document.documentElement.dataset.motion;
     if (originalClipboardDescriptor) {
       Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
     } else {
       delete (navigator as { clipboard?: Clipboard }).clipboard;
+    }
+    if (originalMatchMediaDescriptor) {
+      Object.defineProperty(window, 'matchMedia', originalMatchMediaDescriptor);
+    } else {
+      delete (window as { matchMedia?: typeof window.matchMedia }).matchMedia;
     }
   });
 
@@ -600,5 +608,56 @@ describe('App integration', () => {
     fireEvent.keyDown(tablist, { key: 'ArrowLeft' });
     expect(windowsTab).toHaveAttribute('aria-selected', 'true');
     expect(windowsTab).toHaveFocus();
+  });
+
+  it('toggles page animations via footer control, persists nayumi-motion, and locks to OS reduced motion', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn(() => ({
+        matches: false,
+        media: '(prefers-reduced-motion: reduce)',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
+
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+
+    const toggleBtn = screen.getByRole('button', { name: /pause animations/i });
+    expect(document.documentElement.dataset.motion).toBe('on');
+
+    fireEvent.click(toggleBtn);
+    expect(screen.getByRole('button', { name: /resume animations/i })).toBeInTheDocument();
+    expect(document.documentElement.dataset.motion).toBe('off');
+    expect(localStorage.getItem('nayumi-motion')).toBe('off');
+
+    cleanup();
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn(() => ({
+        matches: true,
+        media: '(prefers-reduced-motion: reduce)',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
+
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+    const lockedBtn = screen.getByRole('button', { name: /motion off \(device\)/i });
+    expect(lockedBtn).toBeDisabled();
+    expect(document.documentElement.dataset.motion).toBe('off');
+  });
+
+  it('renders header and footer navigation links pointing to nayu.moe Works', () => {
+    render(<App usbOverride={createFakeUsb([])} delayMs={0} />);
+
+    const worksLinks = screen.getAllByRole('link', { name: /works/i });
+    expect(worksLinks).toHaveLength(2);
+    for (const link of worksLinks) {
+      expect(link).toHaveAttribute('href', 'https://nayu.moe/#works');
+      expect(link).toHaveAttribute('target', '_blank');
+    }
   });
 });

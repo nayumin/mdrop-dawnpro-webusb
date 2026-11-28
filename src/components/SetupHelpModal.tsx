@@ -120,7 +120,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+      className="dp-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -133,14 +133,14 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
         role="dialog"
         aria-modal="true"
         aria-labelledby="setup-help-title"
-        className="dp-enter dp-scroll max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line-strong bg-surface p-5 text-ink-secondary focus:outline-none sm:p-6"
+        className="dp-dialog-enter dp-scroll max-h-[calc(100svh-32px)] w-full max-w-2xl overflow-y-auto border border-line bg-ground p-5 text-ink-secondary focus:outline-none sm:p-8"
       >
         <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
           <div className="flex items-center gap-3">
-            <Usb className="h-5 w-5 shrink-0 text-action" aria-hidden="true" />
+            <Usb className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
             <div>
-              <h2 id="setup-help-title" className="text-base font-medium tracking-[-0.01em] text-ink">
-                WebUSB driver & permissions guide
+              <h2 id="setup-help-title" className="text-base font-medium tracking-[-0.02em] text-ink">
+                WebUSB driver &amp; permissions guide
               </h2>
               <p className="mt-0.5 font-mono text-[13px] text-muted">
                 Moondrop Dawn Pro · VID 0x2FC6 · PID 0xF06A
@@ -159,7 +159,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
         </div>
 
         {errorCode === 'windows_driver_required' && (
-          <div className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-4 py-3 text-[13px] leading-relaxed text-warn-ink">
+          <div className="mt-4 border border-warn bg-surface px-4 py-3 text-[13px] leading-relaxed text-warn-ink">
             Windows blocked WebUSB access because Interface 2 (<code className="font-mono">MI_02</code>) is
             still bound to <code className="font-mono">HidUsb</code>. Follow the steps below for{' '}
             <code className="font-mono">MI_02</code> only.
@@ -171,7 +171,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
           role="tablist"
           aria-label="Operating system setup guides"
           onKeyDown={handleTabKeyDown}
-          className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-ground p-1"
+          className="mt-4 flex gap-6 border-b border-line"
         >
           <button
             ref={windowsTabRef}
@@ -182,10 +182,8 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
             aria-controls="setup-panel-windows"
             tabIndex={activeTab === 'windows' ? 0 : -1}
             onClick={() => setActiveTab('windows')}
-            className={`min-h-[44px] cursor-pointer whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-medium transition duration-150 ${
-              activeTab === 'windows'
-                ? 'bg-action font-semibold text-action-ink'
-                : 'text-muted hover:text-ink'
+            className={`dp-tab whitespace-nowrap px-1 text-[13px] ${
+              activeTab === 'windows' ? 'font-semibold text-ink' : 'text-muted hover:text-ink'
             }`}
           >
             Windows (MI_02)
@@ -199,10 +197,8 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
             aria-controls="setup-panel-linux"
             tabIndex={activeTab === 'linux' ? 0 : -1}
             onClick={() => setActiveTab('linux')}
-            className={`min-h-[44px] cursor-pointer whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-medium transition duration-150 ${
-              activeTab === 'linux'
-                ? 'bg-action font-semibold text-action-ink'
-                : 'text-muted hover:text-ink'
+            className={`dp-tab whitespace-nowrap px-1 text-[13px] ${
+              activeTab === 'linux' ? 'font-semibold text-ink' : 'text-muted hover:text-ink'
             }`}
           >
             Linux (udev)
@@ -216,7 +212,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
             aria-labelledby="setup-tab-windows"
             className="mt-5 space-y-5 text-sm leading-relaxed"
           >
-            <div className="rounded-lg border border-danger/35 bg-danger/10 p-4 text-[13px] text-danger-ink">
+            <div className="border border-danger bg-surface p-4 text-[13px] text-ink-secondary">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
                 <div className="space-y-1">
@@ -224,10 +220,11 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                     Warning: replace only Interface 2 (MI_02 / 2FC6 F06A 02)
                   </p>
                   <p>
-                    <strong>Never</strong> replace <code className="font-mono">MI_00</code> (
-                    <code className="font-mono">CTUAC2</code> audio interface) or the composite parent (
-                    <code className="font-mono">usbccgp</code>), or Windows USB audio playback will stop
-                    working.
+                    <strong className="text-ink">Never</strong> replace{' '}
+                    <code className="font-mono text-ink">MI_00</code> (
+                    <code className="font-mono text-ink">CTUAC2</code> audio interface) or the
+                    composite parent (<code className="font-mono text-ink">usbccgp</code>), or
+                    Windows USB audio playback will stop working.
                   </p>
                 </div>
               </div>
@@ -242,7 +239,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                 <code className="font-mono text-ink">dawnpro-winusb.exe</code> (no Zadig or compiler
                 required):
               </p>
-              <div className="flex flex-col items-stretch gap-2.5 rounded-lg border border-line bg-ground p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col items-stretch gap-2.5 border border-line bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
                 <code className="min-w-0 flex-1 break-words font-mono text-[13px] text-action-soft select-all">
                   {WINDOWS_SETUP_CMD}
                 </code>
@@ -272,11 +269,14 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                 <strong className="text-ink-secondary">Option B (Zadig)</strong>: open{' '}
                 <strong className="text-ink-secondary">Options → List All Devices</strong>, pick{' '}
                 <strong className="text-ink-secondary">MOONDROP Dawn Pro (Interface 2)</strong> (USB ID{' '}
-                <code className="rounded bg-ink/10 px-1.5 py-0.5 font-mono text-action-soft">
+                <code className="border border-line bg-surface px-1.5 py-0.5 font-mono text-action-soft">
                   2FC6 F06A 02
                 </code>
                 , <code className="font-mono text-ink-secondary">HidUsb</code>), and replace with{' '}
-                <code className="rounded bg-ink/10 px-1.5 py-0.5 font-mono text-ok-ink">WinUSB</code>.
+                <code className="border border-line bg-surface px-1.5 py-0.5 font-mono text-ok-ink">
+                  WinUSB
+                </code>
+                .
               </p>
             </div>
 
@@ -287,7 +287,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
                 <code className="font-mono text-ink">MI_02</code> WinUSB driver package from the Driver
                 Store, and restores stock <code className="font-mono text-ink">HidUsb</code>:
               </p>
-              <div className="flex flex-col items-stretch gap-2.5 rounded-lg border border-line bg-ground p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col items-stretch gap-2.5 border border-line bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
                 <code className="min-w-0 flex-1 break-words font-mono text-[13px] text-action-soft select-all">
                   {WINDOWS_REVERT_CMD}
                 </code>
@@ -337,18 +337,18 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
           >
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm font-medium text-ink">
-                <Terminal className="h-4 w-4 text-action" aria-hidden="true" />
+                <Terminal className="h-4 w-4 text-accent" aria-hidden="true" />
                 <h3>udev rule for WebUSB access</h3>
               </div>
               <p>
                 Create{' '}
-                <code className="rounded bg-ink/10 px-1.5 py-0.5 font-mono text-action-soft">
+                <code className="border border-line bg-surface px-1.5 py-0.5 font-mono text-action-soft">
                   /etc/udev/rules.d/99-dawn-pro.rules
                 </code>{' '}
                 with the following line so Chromium can access the Dawn Pro without root:
               </p>
 
-              <div className="flex flex-col items-stretch gap-2.5 rounded-lg border border-line bg-ground p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col items-stretch gap-2.5 border border-line bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
                 <code className="min-w-0 flex-1 break-words font-mono text-[13px] text-ok-ink select-all">
                   {UDEV_RULE}
                 </code>
@@ -375,7 +375,7 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
             <div className="space-y-3 border-t border-line pt-4">
               <h3 className="text-sm font-medium text-ink">Reload udev rules</h3>
               <p>Run the following command, then unplug and replug your Dawn Pro:</p>
-              <div className="flex flex-col items-stretch gap-2.5 rounded-lg border border-line bg-ground p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col items-stretch gap-2.5 border border-line bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
                 <code className="min-w-0 flex-1 break-words font-mono text-[13px] text-action-soft select-all">
                   {UDEV_RELOAD_CMD}
                 </code>
@@ -401,12 +401,8 @@ export function SetupHelpModal({ open, onClose, errorCode }: SetupHelpModalProps
           </div>
         )}
 
-        <div className="mt-5 flex justify-end border-t border-line pt-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="dp-btn dp-btn-secondary"
-          >
+        <div className="mt-6 flex justify-end border-t border-line pt-4">
+          <button type="button" onClick={onClose} className="dp-btn dp-btn-secondary">
             Close
           </button>
         </div>

@@ -54,7 +54,7 @@ export function DisclaimerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+      className="dp-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget && canDismissWithoutAccept && onClose) {
           onClose();
@@ -68,7 +68,7 @@ export function DisclaimerModal({
         aria-modal="true"
         aria-labelledby="disclaimer-title"
         aria-describedby="disclaimer-body"
-        className="dp-enter dp-scroll max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line-strong bg-surface p-6 text-ink-secondary focus:outline-none"
+        className="dp-dialog-enter dp-scroll max-h-[calc(100svh-32px)] w-full max-w-lg overflow-y-auto border border-line bg-ground p-6 text-ink-secondary focus:outline-none sm:p-8"
       >
         <div className="flex items-start gap-3 border-b border-line pb-4">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warn" aria-hidden="true" />
@@ -85,7 +85,7 @@ export function DisclaimerModal({
           </div>
         </div>
 
-        <div id="disclaimer-body" className="mt-4 space-y-4 text-sm leading-relaxed text-ink-secondary">
+        <div id="disclaimer-body" className="mt-5 space-y-4 text-sm leading-relaxed text-ink-secondary">
           <p>
             DawnPro Web sends direct WebUSB control transfers to your Moondrop Dawn Pro DAC/AMP and
             provides a Windows <code className="font-mono text-ink">MI_02</code> WinUSB helper
@@ -97,13 +97,13 @@ export function DisclaimerModal({
             href={SOURCE_REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-[44px] items-center justify-between gap-3 rounded-lg border border-line-strong bg-surface-subtle px-4 py-3 font-mono text-[13px] text-action-soft transition-colors duration-150 hover:border-action hover:text-ink"
+            className="flex min-h-[44px] items-center justify-between gap-3 border border-line-strong bg-surface px-4 py-3 font-mono text-[13px] text-action-soft transition-colors duration-150 hover:border-accent hover:text-ink"
           >
             <span className="min-w-0 break-all">{SOURCE_REPO_URL}</span>
-            <ExternalLink className="h-4 w-4 shrink-0 text-action" aria-hidden="true" />
+            <ExternalLink className="dp-arrow-diag h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
           </a>
 
-          <div className="rounded-lg border border-warn/35 bg-warn/10 px-4 py-3 text-[13px] leading-relaxed text-warn-ink">
+          <div className="border border-warn bg-surface px-4 py-3 text-[13px] leading-relaxed text-warn-ink">
             <strong className="font-semibold text-ink">Use at your own risk.</strong> This project
             is provided as-is with no warranty. The author is not responsible for any hardware,
             driver, system, or data issues related to using this site or its scripts.
@@ -117,7 +117,7 @@ export function DisclaimerModal({
             rel="noopener noreferrer"
             className="dp-btn dp-btn-secondary"
           >
-            <ExternalLink className="h-4 w-4 text-muted" aria-hidden="true" />
+            <ExternalLink className="dp-arrow-diag h-4 w-4 text-muted" aria-hidden="true" />
             View Source on GitHub
           </a>
           <button
