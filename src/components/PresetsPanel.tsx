@@ -149,7 +149,7 @@ export function PresetsPanel({
 
   return (
     <section aria-labelledby="presets-heading" className="dp-panel flex h-full flex-col p-5 sm:p-6">
-      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between lg:flex-col xl:flex-row">
         <div>
           <h2
             id="presets-heading"
@@ -196,7 +196,7 @@ export function PresetsPanel({
             placeholder="Preset name"
             disabled={controlsDisabled}
             aria-label="Preset name"
-            className="h-11 w-full flex-1 border border-line-strong bg-ground px-3.5 text-sm text-ink placeholder:text-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-11 w-full min-w-0 flex-1 border border-line-strong bg-ground px-3.5 text-sm text-ink placeholder:text-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-40"
           />
           <button
             type="submit"

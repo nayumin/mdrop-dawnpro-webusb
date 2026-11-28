@@ -135,7 +135,7 @@ export function QuickSwitchesPanel({
         </div>
 
         <div
-          className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+          className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
           role="group"
           aria-label="LED mode"
         >

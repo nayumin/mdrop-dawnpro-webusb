@@ -660,4 +660,29 @@ describe('App integration', () => {
       expect(link).toHaveAttribute('target', '_blank');
     }
   });
+
+  it('allocates auto width for Temporarily Off LED control and keeps PresetsPanel header and input shrinkable at lg breakpoint', async () => {
+    const fakeDevice = createFakeDevice();
+    const mock = new MockDawnProTransport();
+    render(
+      <App
+        usbOverride={createFakeUsb([fakeDevice])}
+        createTransport={() => mock}
+        delayMs={0}
+      />
+    );
+    await waitFor(() => expect(screen.getByText('Connected')).toBeInTheDocument());
+
+    const ledGroup = screen.getByRole('group', { name: /led mode/i });
+    expect(ledGroup.className).not.toContain('sm:grid-cols-3');
+    expect(ledGroup.className).toContain('sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]');
+
+    const presetsHeading = screen.getByRole('heading', { name: /sound profiles & presets/i });
+    const presetsHeaderRow = presetsHeading.closest('div')?.parentElement;
+    expect(presetsHeaderRow?.className).toContain('lg:flex-col');
+    expect(presetsHeaderRow?.className).toContain('xl:flex-row');
+
+    const presetInput = screen.getByPlaceholderText(/preset name/i);
+    expect(presetInput.className).toContain('min-w-0');
+  });
 });
