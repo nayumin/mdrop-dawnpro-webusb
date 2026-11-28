@@ -22,8 +22,8 @@ export default defineConfig({
         name: 'DawnPro Web',
         short_name: 'DawnPro',
         description: 'WebUSB hardware controller for the Moondrop Dawn Pro DAC/AMP',
-        theme_color: '#111111',
-        background_color: '#111111',
+        theme_color: '#180e23',
+        background_color: '#180e23',
         display: 'standalone',
         start_url: './',
         scope: './',
@@ -52,7 +52,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2}'],
+        globPatterns: ['**/*.{js,css,html}'],
         globIgnores: [
           'setup.ps1',
           'dawnpro-winusb.exe',
