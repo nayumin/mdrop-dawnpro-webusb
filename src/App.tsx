@@ -45,6 +45,7 @@ export default function App(props: AppProps) {
     status,
     deviceName,
     isBusy,
+    isSyncing,
     state,
     error,
     showSetupHelp,
@@ -101,6 +102,7 @@ export default function App(props: AppProps) {
         status={status}
         deviceName={deviceName}
         isBusy={isBusy}
+        isSyncing={isSyncing}
         onConnect={() => void connect()}
         onDisconnect={() => void disconnect()}
         onSync={() => void sync()}

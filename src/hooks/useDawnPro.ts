@@ -38,6 +38,7 @@ export interface UseDawnProReturn {
   status: ConnectionStatus;
   deviceName: string;
   isBusy: boolean;
+  isSyncing: boolean;
   state: DawnProState | null;
   error: DawnProError | null;
   showSetupHelp: boolean;
@@ -91,6 +92,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
   );
   const [deviceName, setDeviceName] = useState<string>(DEFAULT_DEVICE_NAME);
   const [isBusy, setIsBusy] = useState<boolean>(false);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [state, setState] = useState<DawnProState | null>(null);
   const [error, setError] = useState<DawnProError | null>(null);
   const [showSetupHelp, setShowSetupHelp] = useState<boolean>(false);
@@ -99,12 +101,19 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
   const isMountedRef = useRef(true);
   const statusRef = useRef<ConnectionStatus>(status);
   const isBusyRef = useRef<boolean>(isBusy);
+  const isSyncingRef = useRef<boolean>(isSyncing);
+  const backgroundSyncInFlightRef = useRef<boolean>(false);
   const stateRef = useRef<DawnProState | null>(state);
   const presetsRef = useRef<Preset[]>(presets);
   const clientRef = useRef<DawnProClient | null>(null);
   const activeDeviceRef = useRef<USBDevice | null>(null);
   const connectSessionRef = useRef<number>(0);
   const connectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mutationSeqRef = useRef<number>(0);
+  const volumeSeqRef = useRef<number>(0);
+  const gainSeqRef = useRef<number>(0);
+  const filterSeqRef = useRef<number>(0);
+  const ledSeqRef = useRef<number>(0);
 
   const createTransportRef = useRef<(device: USBDevice) => UsbTransport>(
     options?.createTransport ?? ((device) => new WebUsbTransport(device))
@@ -142,6 +151,23 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
     }
   }, []);
 
+  const updateSyncing = useCallback((next: boolean) => {
+    isSyncingRef.current = next;
+    if (isMountedRef.current) {
+      setIsSyncing(next);
+    }
+  }, []);
+
+  const resetMutationTracking = useCallback(() => {
+    backgroundSyncInFlightRef.current = false;
+    mutationSeqRef.current += 1;
+    volumeSeqRef.current += 1;
+    gainSeqRef.current += 1;
+    filterSeqRef.current += 1;
+    ledSeqRef.current += 1;
+    updateSyncing(false);
+  }, [updateSyncing]);
+
   const updateState = useCallback(
     (next: DawnProState | null | ((prev: DawnProState | null) => DawnProState | null)) => {
       const resolved = typeof next === 'function' ? next(stateRef.current) : next;
@@ -169,12 +195,21 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
       if (oldClient) {
         void oldClient.disconnect().catch(() => undefined);
       }
+      resetMutationTracking();
       updateStatus(usb ? 'disconnected' : 'unsupported');
       updateState(null);
       updateBusy(false);
       updateError(nextError);
     },
-    [clearConnectTimer, usb, updateBusy, updateError, updateState, updateStatus]
+    [
+      clearConnectTimer,
+      resetMutationTracking,
+      usb,
+      updateBusy,
+      updateError,
+      updateState,
+      updateStatus,
+    ]
   );
 
   const handleFailure = useCallback(
@@ -225,6 +260,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
       const previousClient = clientRef.current;
       clientRef.current = null;
       activeDeviceRef.current = null;
+      resetMutationTracking();
 
       updateStatus('connecting');
       updateBusy(true);
@@ -289,31 +325,77 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
         clearConnectTimer();
       }
     },
-    [clearConnectTimer, handleFailure, updateBusy, updateError, updateState, updateStatus]
+    [
+      clearConnectTimer,
+      handleFailure,
+      resetMutationTracking,
+      updateBusy,
+      updateError,
+      updateState,
+      updateStatus,
+    ]
+  );
+
+  const performReadSync = useCallback(
+    async (client: DawnProClient, seqAtStart: number): Promise<void> => {
+      try {
+        const freshState = await client.readAll();
+        if (!isMountedRef.current || clientRef.current !== client) {
+          return;
+        }
+        // Ignore stale reads if the user changed a setting while readAll() was in flight.
+        if (mutationSeqRef.current === seqAtStart) {
+          updateState(freshState);
+        }
+      } catch (err) {
+        if (!isMountedRef.current || clientRef.current !== client) {
+          return;
+        }
+        handleFailure(err, 'transfer');
+      }
+    },
+    [handleFailure, updateState]
   );
 
   const sync = useCallback(async (): Promise<void> => {
     const client = clientRef.current;
-    if (!client || statusRef.current !== 'connected') {
+    if (!client || statusRef.current !== 'connected' || isBusyRef.current || isSyncingRef.current) {
       return;
     }
 
-    updateBusy(true);
+    updateSyncing(true);
     updateError(null);
+    const seqAtStart = mutationSeqRef.current;
     try {
-      const freshState = await client.readAll();
-      if (!isMountedRef.current || clientRef.current !== client) {
-        return;
+      await performReadSync(client, seqAtStart);
+    } finally {
+      if (isMountedRef.current && clientRef.current === client) {
+        updateSyncing(false);
       }
-      updateState(freshState);
-      updateBusy(false);
-    } catch (err) {
-      if (!isMountedRef.current || clientRef.current !== client) {
-        return;
-      }
-      handleFailure(err, 'transfer');
     }
-  }, [handleFailure, updateBusy, updateError, updateState]);
+  }, [performReadSync, updateError, updateSyncing]);
+
+  const syncInBackground = useCallback(async (): Promise<void> => {
+    const client = clientRef.current;
+    if (
+      !client ||
+      statusRef.current !== 'connected' ||
+      isBusyRef.current ||
+      backgroundSyncInFlightRef.current
+    ) {
+      return;
+    }
+
+    backgroundSyncInFlightRef.current = true;
+    const seqAtStart = mutationSeqRef.current;
+    try {
+      await performReadSync(client, seqAtStart);
+    } finally {
+      if (clientRef.current === client) {
+        backgroundSyncInFlightRef.current = false;
+      }
+    }
+  }, [performReadSync]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -352,7 +434,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
 
     const handleWindowFocus = () => {
       if (statusRef.current === 'connected' && !isBusyRef.current && clientRef.current) {
-        void sync();
+        void syncInBackground();
       }
     };
 
@@ -390,7 +472,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
         void activeClient.disconnect().catch(() => undefined);
       }
     };
-  }, [clearConnectTimer, connectToDevice, sync, transitionDisconnected, updateBusy, updateState, updateStatus, usb]);
+  }, [clearConnectTimer, connectToDevice, syncInBackground, transitionDisconnected, updateBusy, updateState, updateStatus, usb]);
 
   const clearError = useCallback(() => {
     updateError(null);
@@ -450,11 +532,20 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
         // Ignore transport close errors during manual disconnect.
       }
     }
+    resetMutationTracking();
     updateStatus(usb ? 'disconnected' : 'unsupported');
     updateState(null);
     updateBusy(false);
     updateError(null);
-  }, [clearConnectTimer, updateBusy, updateError, updateState, updateStatus, usb]);
+  }, [
+    clearConnectTimer,
+    resetMutationTracking,
+    updateBusy,
+    updateError,
+    updateState,
+    updateStatus,
+    usb,
+  ]);
 
   const setVolume = useCallback(
     (level: number): void => {
@@ -463,6 +554,8 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
         return;
       }
       const clamped = clampVolume(level);
+      mutationSeqRef.current += 1;
+      volumeSeqRef.current += 1;
       updateState((prev) => (prev ? { ...prev, volume: clamped } : prev));
       void client.setVolume(clamped).catch((err) => {
         if (!isMountedRef.current || clientRef.current !== client) {
@@ -474,79 +567,100 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
     [handleFailure, updateState]
   );
 
+  const commitFieldSetting = useCallback(
+    async <K extends 'filter' | 'led'>(
+      field: K,
+      value: DawnProState[K],
+      seqRef: { current: number },
+      write: (client: DawnProClient) => Promise<void>
+    ): Promise<void> => {
+      const client = clientRef.current;
+      if (!client || statusRef.current !== 'connected') {
+        return;
+      }
+      const prevValue = stateRef.current?.[field];
+      mutationSeqRef.current += 1;
+      const seq = ++seqRef.current;
+      updateError(null);
+      updateState((prev) => (prev ? { ...prev, [field]: value } : prev));
+      try {
+        await write(client);
+      } catch (err) {
+        if (!isMountedRef.current || clientRef.current !== client) {
+          return;
+        }
+        handleFailure(err, 'transfer');
+        if (
+          isMountedRef.current &&
+          clientRef.current === client &&
+          statusRef.current === 'connected' &&
+          seq === seqRef.current &&
+          prevValue !== undefined
+        ) {
+          updateState((prev) => (prev ? { ...prev, [field]: prevValue } : prev));
+        }
+      }
+    },
+    [handleFailure, updateError, updateState]
+  );
+
   const setGain = useCallback(
     async (gain: GainMode): Promise<void> => {
       const client = clientRef.current;
       if (!client || statusRef.current !== 'connected') {
         return;
       }
-      updateBusy(true);
+      const prevGain = stateRef.current?.gain;
+      const volumeSeqAtStart = volumeSeqRef.current;
+      mutationSeqRef.current += 1;
+      const seq = ++gainSeqRef.current;
       updateError(null);
+      updateState((prev) => (prev ? { ...prev, gain } : prev));
       try {
         const hardwareVolume = await client.setGain(gain);
-        if (!isMountedRef.current || clientRef.current !== client) {
+        if (!isMountedRef.current || clientRef.current !== client || seq !== gainSeqRef.current) {
           return;
         }
-        updateState((prev) => (prev ? { ...prev, gain, volume: hardwareVolume } : prev));
-        updateBusy(false);
+        updateState((prev) =>
+          prev
+            ? {
+                ...prev,
+                gain,
+                ...(volumeSeqRef.current === volumeSeqAtStart ? { volume: hardwareVolume } : {}),
+              }
+            : prev
+        );
       } catch (err) {
         if (!isMountedRef.current || clientRef.current !== client) {
           return;
         }
         handleFailure(err, 'transfer');
+        if (
+          isMountedRef.current &&
+          clientRef.current === client &&
+          statusRef.current === 'connected' &&
+          seq === gainSeqRef.current &&
+          prevGain !== undefined
+        ) {
+          updateState((prev) => (prev ? { ...prev, gain: prevGain } : prev));
+        }
       }
     },
-    [handleFailure, updateBusy, updateError, updateState]
+    [handleFailure, updateError, updateState]
   );
 
   const setFilter = useCallback(
     async (filter: FilterMode): Promise<void> => {
-      const client = clientRef.current;
-      if (!client || statusRef.current !== 'connected') {
-        return;
-      }
-      updateBusy(true);
-      updateError(null);
-      try {
-        await client.setFilter(filter);
-        if (!isMountedRef.current || clientRef.current !== client) {
-          return;
-        }
-        updateState((prev) => (prev ? { ...prev, filter } : prev));
-        updateBusy(false);
-      } catch (err) {
-        if (!isMountedRef.current || clientRef.current !== client) {
-          return;
-        }
-        handleFailure(err, 'transfer');
-      }
+      await commitFieldSetting('filter', filter, filterSeqRef, (client) => client.setFilter(filter));
     },
-    [handleFailure, updateBusy, updateError, updateState]
+    [commitFieldSetting]
   );
 
   const setLed = useCallback(
     async (led: LedMode): Promise<void> => {
-      const client = clientRef.current;
-      if (!client || statusRef.current !== 'connected') {
-        return;
-      }
-      updateBusy(true);
-      updateError(null);
-      try {
-        await client.setLed(led);
-        if (!isMountedRef.current || clientRef.current !== client) {
-          return;
-        }
-        updateState((prev) => (prev ? { ...prev, led } : prev));
-        updateBusy(false);
-      } catch (err) {
-        if (!isMountedRef.current || clientRef.current !== client) {
-          return;
-        }
-        handleFailure(err, 'transfer');
-      }
+      await commitFieldSetting('led', led, ledSeqRef, (client) => client.setLed(led));
     },
-    [handleFailure, updateBusy, updateError, updateState]
+    [commitFieldSetting]
   );
 
   const saveCurrentAsPreset = useCallback((name: string): boolean => {
@@ -572,23 +686,51 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
       if (!client || statusRef.current !== 'connected') {
         return;
       }
-      updateBusy(true);
+      const prevState = stateRef.current;
+      const seq = ++mutationSeqRef.current;
+      filterSeqRef.current += 1;
+      ledSeqRef.current += 1;
+      gainSeqRef.current += 1;
+      if (includeVolume) {
+        volumeSeqRef.current += 1;
+      }
       updateError(null);
+      updateState((prev) =>
+        prev
+          ? {
+              ...prev,
+              filter: preset.filter,
+              led: preset.led,
+              gain: preset.gain,
+              ...(includeVolume ? { volume: clampVolume(preset.volume) } : {}),
+            }
+          : prev
+      );
       try {
         const applied = await client.applySettings(preset, { includeVolume });
         if (!isMountedRef.current || clientRef.current !== client) {
           return;
         }
-        updateState(applied);
-        updateBusy(false);
+        if (seq === mutationSeqRef.current) {
+          updateState(applied);
+        }
       } catch (err) {
         if (!isMountedRef.current || clientRef.current !== client) {
           return;
         }
         handleFailure(err, 'transfer');
+        if (
+          isMountedRef.current &&
+          clientRef.current === client &&
+          statusRef.current === 'connected' &&
+          seq === mutationSeqRef.current &&
+          prevState
+        ) {
+          updateState(prevState);
+        }
       }
     },
-    [handleFailure, updateBusy, updateError, updateState]
+    [handleFailure, updateError, updateState]
   );
 
   const renamePresetById = useCallback((id: string, name: string): boolean => {
@@ -643,6 +785,7 @@ export function useDawnPro(options?: UseDawnProOptions): UseDawnProReturn {
     status,
     deviceName,
     isBusy,
+    isSyncing,
     state,
     error,
     showSetupHelp,

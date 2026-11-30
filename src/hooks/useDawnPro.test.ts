@@ -516,4 +516,255 @@ describe('useDawnPro', () => {
     expect(result.current.showSetupHelp).toBe(false);
     expect(closeSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('applies setFilter, setLed, setGain, and applyPreset optimistically without setting isBusy or isSyncing', async () => {
+    const fakeDevice = {
+      vendorId: DAWN_PRO_VID,
+      productId: DAWN_PRO_PID,
+      productName: 'MOONDROP Dawn Pro',
+    } as USBDevice;
+    const usb = createFakeUsb([fakeDevice]);
+    const mock = new MockDawnProTransport({
+      volume: 24,
+      gain: 'Low',
+      led: 'On',
+      filter: 'Fast Roll-Off Low Latency',
+      volumeOnGainChange: 18,
+    });
+
+    const { result } = renderHook(() =>
+      useDawnPro({ usb: usb as unknown as USB, createTransport: () => mock, delayMs: 0 })
+    );
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+
+    const origOut = mock.controlTransferOut.bind(mock);
+    const pendingResolvers: Array<() => void> = [];
+    vi.spyOn(mock, 'controlTransferOut').mockImplementation(async (setup, data) => {
+      await new Promise<void>((resolve) => {
+        pendingResolvers.push(resolve);
+      });
+      return origOut(setup, data);
+    });
+
+    let filterPromise!: Promise<void>;
+    act(() => {
+      filterPromise = result.current.setFilter('Non-Oversampling');
+    });
+    expect(result.current.state?.filter).toBe('Non-Oversampling');
+    expect(result.current.isBusy).toBe(false);
+    expect(result.current.isSyncing).toBe(false);
+
+    let gainPromise!: Promise<void>;
+    act(() => {
+      gainPromise = result.current.setGain('High');
+    });
+    expect(result.current.state?.gain).toBe('High');
+    expect(result.current.isBusy).toBe(false);
+
+    let ledPromise!: Promise<void>;
+    act(() => {
+      ledPromise = result.current.setLed('Temporarily Off');
+    });
+    expect(result.current.state?.led).toBe('Temporarily Off');
+    expect(result.current.isBusy).toBe(false);
+    expect(result.current.isSyncing).toBe(false);
+
+    let batchDone = false;
+    const batchPromise = Promise.all([filterPromise, gainPromise, ledPromise]).finally(() => {
+      batchDone = true;
+    });
+    while (!batchDone) {
+      const next = pendingResolvers.shift();
+      await act(async () => {
+        if (next) {
+          next();
+        }
+        await Promise.resolve();
+      });
+    }
+    await batchPromise;
+
+    expect(result.current.state?.filter).toBe('Non-Oversampling');
+    expect(result.current.state?.gain).toBe('High');
+    expect(result.current.state?.led).toBe('Temporarily Off');
+    expect(result.current.state?.volume).toBe(18);
+    expect(result.current.isBusy).toBe(false);
+    expect(result.current.isSyncing).toBe(false);
+
+    let presetDone = false;
+    let presetPromise!: Promise<void>;
+    act(() => {
+      presetPromise = result.current
+        .applyPreset(
+          {
+            id: 'p1',
+            name: 'Ref',
+            filter: 'Slow Roll-Off Low Latency',
+            gain: 'Low',
+            led: 'Off',
+            volume: 32,
+            createdAt: '2026-11-30T00:00:00Z',
+          },
+          true
+        )
+        .finally(() => {
+          presetDone = true;
+        });
+    });
+    expect(result.current.state).toEqual({
+      filter: 'Slow Roll-Off Low Latency',
+      gain: 'Low',
+      led: 'Off',
+      volume: 32,
+    });
+    expect(result.current.isBusy).toBe(false);
+    expect(result.current.isSyncing).toBe(false);
+
+    while (!presetDone) {
+      const next = pendingResolvers.shift();
+      await act(async () => {
+        if (next) {
+          next();
+        }
+        await Promise.resolve();
+      });
+    }
+    await presetPromise;
+    expect(result.current.isBusy).toBe(false);
+    expect(result.current.isSyncing).toBe(false);
+  });
+
+  it('reverts filter optimistically on non-disconnect transfer failure while keeping connection active', async () => {
+    const fakeDevice = {
+      vendorId: DAWN_PRO_VID,
+      productId: DAWN_PRO_PID,
+      productName: 'MOONDROP Dawn Pro',
+    } as USBDevice;
+    const usb = createFakeUsb([fakeDevice]);
+    const mock = new MockDawnProTransport({
+      volume: 20,
+      filter: 'Fast Roll-Off Low Latency',
+    });
+
+    const { result } = renderHook(() =>
+      useDawnPro({ usb: usb as unknown as USB, createTransport: () => mock, delayMs: 0 })
+    );
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+
+    mock.injectError(new DawnProError('transfer_failed', 'USB control transfer stalled.'));
+    await act(async () => {
+      await result.current.setFilter('Non-Oversampling');
+    });
+
+    expect(result.current.status).toBe('connected');
+    expect(result.current.state?.filter).toBe('Fast Roll-Off Low Latency');
+    expect(result.current.error?.code).toBe('transfer_failed');
+    expect(result.current.isBusy).toBe(false);
+  });
+
+  it('runs focus refresh silently and ignores stale readAll if user mutates a setting mid-sync', async () => {
+    const fakeDevice = {
+      vendorId: DAWN_PRO_VID,
+      productId: DAWN_PRO_PID,
+      productName: 'MOONDROP Dawn Pro',
+    } as USBDevice;
+    const usb = createFakeUsb([fakeDevice]);
+    const mock = new MockDawnProTransport({
+      volume: 24,
+      gain: 'Low',
+      led: 'On',
+      filter: 'Fast Roll-Off Low Latency',
+    });
+
+    const { result } = renderHook(() =>
+      useDawnPro({ usb: usb as unknown as USB, createTransport: () => mock, delayMs: 0 })
+    );
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+
+    const origIn = mock.controlTransferIn.bind(mock);
+    let releaseFocusIn!: () => void;
+    let focusInStarted = false;
+    let interceptFirstIn = true;
+    vi.spyOn(mock, 'controlTransferIn').mockImplementation(async (setup, length) => {
+      if (interceptFirstIn) {
+        interceptFirstIn = false;
+        focusInStarted = true;
+        await new Promise<void>((resolve) => {
+          releaseFocusIn = resolve;
+        });
+      }
+      return origIn(setup, length);
+    });
+
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    await waitFor(() => expect(focusInStarted).toBe(true));
+    expect(result.current.isBusy).toBe(false);
+    expect(result.current.isSyncing).toBe(false);
+
+    let gainPromise!: Promise<void>;
+    act(() => {
+      gainPromise = result.current.setGain('High');
+    });
+    expect(result.current.state?.gain).toBe('High');
+
+    await act(async () => {
+      releaseFocusIn();
+      await gainPromise;
+    });
+
+    expect(result.current.state?.gain).toBe('High');
+    expect(mock.state.gain).toBe('High');
+    expect(result.current.isBusy).toBe(false);
+    expect(result.current.isSyncing).toBe(false);
+  });
+
+  it('tracks explicit sync() via isSyncing without flipping isBusy', async () => {
+    const fakeDevice = {
+      vendorId: DAWN_PRO_VID,
+      productId: DAWN_PRO_PID,
+      productName: 'MOONDROP Dawn Pro',
+    } as USBDevice;
+    const usb = createFakeUsb([fakeDevice]);
+    const mock = new MockDawnProTransport({ volume: 22 });
+
+    const { result } = renderHook(() =>
+      useDawnPro({ usb: usb as unknown as USB, createTransport: () => mock, delayMs: 0 })
+    );
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+
+    const origIn = mock.controlTransferIn.bind(mock);
+    let releaseSyncIn!: () => void;
+    let syncInStarted = false;
+    let holdNextIn = true;
+    vi.spyOn(mock, 'controlTransferIn').mockImplementation(async (setup, length) => {
+      if (holdNextIn) {
+        holdNextIn = false;
+        syncInStarted = true;
+        await new Promise<void>((resolve) => {
+          releaseSyncIn = resolve;
+        });
+      }
+      return origIn(setup, length);
+    });
+
+    let syncPromise!: Promise<void>;
+    act(() => {
+      syncPromise = result.current.sync();
+    });
+
+    await waitFor(() => expect(syncInStarted).toBe(true));
+    expect(result.current.isSyncing).toBe(true);
+    expect(result.current.isBusy).toBe(false);
+
+    await act(async () => {
+      releaseSyncIn();
+      await syncPromise;
+    });
+
+    expect(result.current.isSyncing).toBe(false);
+    expect(result.current.isBusy).toBe(false);
+  });
 });

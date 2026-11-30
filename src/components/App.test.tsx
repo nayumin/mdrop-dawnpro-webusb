@@ -119,12 +119,14 @@ describe('App integration', () => {
       )
     );
 
-    expect(mock.state).toEqual({
-      volume: 0,
-      gain: 'High',
-      led: 'Off',
-      filter: 'Non-Oversampling',
-    });
+    await waitFor(() =>
+      expect(mock.state).toEqual({
+        volume: 0,
+        gain: 'High',
+        led: 'Off',
+        filter: 'Non-Oversampling',
+      })
+    );
   });
 
   it('renders live DAC state, saves and applies a preset, and never writes hardware on JSON import', async () => {
@@ -174,25 +176,28 @@ describe('App integration', () => {
     expect(includeVolumeCheckbox).toBeChecked();
     fireEvent.click(within(deskCard!).getByRole('button', { name: /apply/i }));
     await waitFor(() => expect(screen.getByText('55')).toBeInTheDocument());
-    expect(mock.state).toEqual({
-      filter: 'Non-Oversampling',
-      gain: 'Low',
-      led: 'On',
-      volume: 55,
-    });
+    await waitFor(() =>
+      expect(mock.state).toEqual({
+        filter: 'Non-Oversampling',
+        gain: 'Low',
+        led: 'On',
+        volume: 55,
+      })
+    );
 
     // Apply Night IEM with "Include volume" unchecked: volume stays 55 while other settings apply
     fireEvent.click(includeVolumeCheckbox);
     expect(includeVolumeCheckbox).not.toBeChecked();
     const nightCard = screen.getByText('Night IEM').closest('article');
     fireEvent.click(within(nightCard!).getByRole('button', { name: /apply/i }));
-    await waitFor(() => expect(mock.state.gain).toBe('High'));
-    expect(mock.state).toEqual({
-      filter: 'Slow Roll-Off Phase Compensated',
-      gain: 'High',
-      led: 'Off',
-      volume: 55,
-    });
+    await waitFor(() =>
+      expect(mock.state).toEqual({
+        filter: 'Slow Roll-Off Phase Compensated',
+        gain: 'High',
+        led: 'Off',
+        volume: 55,
+      })
+    );
   });
 
   it('shows inline validation feedback on malformed JSON import without wiping existing presets or touching hardware', async () => {
@@ -717,5 +722,69 @@ describe('App integration', () => {
 
     const nosFilterButton = screen.getByRole('button', { name: /Non-Oversampling/i });
     expect(nosFilterButton.className).toContain('enabled:hover:bg-ground/60');
+  });
+
+  it('keeps controls enabled during focus sync and does not discard or flash on the first click', async () => {
+    const fakeDevice = createFakeDevice();
+    const mock = new MockDawnProTransport({
+      gain: 'Low',
+      led: 'On',
+      filter: 'Fast Roll-Off Low Latency',
+      volume: 24,
+    });
+
+    render(
+      <App
+        usbOverride={createFakeUsb([fakeDevice])}
+        createTransport={() => mock}
+        delayMs={0}
+      />
+    );
+    await waitFor(() => expect(screen.getByText('24')).toBeInTheDocument());
+
+    const origIn = mock.controlTransferIn.bind(mock);
+    let releaseFirstFocusIn!: () => void;
+    let focusInStarted = false;
+    let interceptNextIn = true;
+    vi.spyOn(mock, 'controlTransferIn').mockImplementation(async (setup, length) => {
+      if (interceptNextIn) {
+        interceptNextIn = false;
+        focusInStarted = true;
+        await new Promise<void>((resolve) => {
+          releaseFirstFocusIn = resolve;
+        });
+      }
+      return origIn(setup, length);
+    });
+
+    // Simulate clicking after refresh when the window gains focus mid-click
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    await waitFor(() => expect(focusInStarted).toBe(true));
+
+    const highGainBtn = screen.getByRole('button', { name: /high gain/i });
+    const ledOffBtn = screen.getByRole('button', { name: /^Off$/i });
+    const filterBtn = screen.getByRole('button', { name: /Non-Oversampling/i });
+    const syncBtn = screen.getByRole('button', { name: /^Sync$/i });
+
+    expect(highGainBtn).not.toBeDisabled();
+    expect(ledOffBtn).not.toBeDisabled();
+    expect(filterBtn).not.toBeDisabled();
+    expect(syncBtn).not.toBeDisabled();
+
+    // First click executes immediately without getting swallowed or disabling the UI
+    fireEvent.click(highGainBtn);
+    expect(highGainBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(highGainBtn).not.toBeDisabled();
+    expect(ledOffBtn).not.toBeDisabled();
+
+    await act(async () => {
+      releaseFirstFocusIn();
+    });
+
+    await waitFor(() => expect(mock.state.gain).toBe('High'));
+    expect(highGainBtn).toHaveAttribute('aria-pressed', 'true');
   });
 });

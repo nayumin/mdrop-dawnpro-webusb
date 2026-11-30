@@ -5,6 +5,7 @@ export interface HeaderBarProps {
   status: ConnectionStatus;
   deviceName: string;
   isBusy: boolean;
+  isSyncing?: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
   onSync: () => void;
@@ -41,6 +42,7 @@ export function HeaderBar({
   status,
   deviceName,
   isBusy,
+  isSyncing = false,
   onConnect,
   onDisconnect,
   onSync,
@@ -96,11 +98,11 @@ export function HeaderBar({
               <button
                 type="button"
                 onClick={onSync}
-                disabled={isBusy}
+                disabled={isBusy || isSyncing}
                 className="dp-btn dp-btn-secondary px-3 sm:px-4"
               >
                 <RefreshCw
-                  className={`h-4 w-4 ${isBusy ? 'motion-safe:animate-spin' : ''}`}
+                  className={`h-4 w-4 ${isSyncing ? 'motion-safe:animate-spin' : ''}`}
                   aria-hidden="true"
                 />
                 <span>Sync</span>
