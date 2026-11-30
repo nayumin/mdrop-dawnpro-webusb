@@ -137,7 +137,9 @@
     font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.25;
-    white-space: nowrap;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
     cursor: pointer;
     touch-action: manipulation;
     transition:
@@ -212,7 +214,9 @@
     position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.45rem;
+    min-width: 2.75rem;
     min-height: 2.75rem;
     color: var(--color-ink);
     cursor: pointer;
@@ -380,6 +384,11 @@ html[data-motion="off"] *::after {
   transition: none !important;
 }
 
+html[data-page-hidden="true"] .dp-orbit-ring,
+html[data-page-hidden="true"] .dp-orbit-track {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -396,7 +405,8 @@ html[data-motion="off"] *::after {
     border: 1px solid ButtonText;
   }
 
-  :focus-visible {
+  :focus-visible,
+  .dp-btn:focus-within {
     outline: 2px solid Highlight;
   }
 }

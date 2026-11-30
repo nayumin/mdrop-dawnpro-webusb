@@ -83,7 +83,7 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
             <Volume2 className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2
               id="volume-control-heading"
-              className="text-base font-medium tracking-[-0.02em] text-ink"
+              className="text-xl font-medium tracking-[-0.025em] text-ink"
             >
               Hardware volume
             </h2>
@@ -106,7 +106,7 @@ export function VolumeControl({ volume, disabled, onChange }: VolumeControlProps
       </div>
 
       {/* 60-Step Calibrated Hardware Meter Aligned Over Square Fader Track */}
-      <div className="mt-6 grid grid-cols-[44px_1fr_44px] items-center gap-x-3 gap-y-2.5">
+      <div className="mt-6 grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-2.5">
         <div className="col-start-2 px-1.5">
           <svg
             viewBox="0 0 600 38"

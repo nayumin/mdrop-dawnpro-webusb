@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export const MOTION_STORAGE_KEY = 'nayumi-motion';
 
@@ -37,9 +37,30 @@ function getReducedMotionQuery(): MediaQueryList | null {
   return window.matchMedia('(prefers-reduced-motion: reduce)');
 }
 
+function syncPageHiddenAttribute(): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.pageHidden = document.hidden ? 'true' : 'false';
+  }
+}
+
+/**
+ * Synchronizes `data-motion` and `data-page-hidden` before the first React paint
+ * so paused motion never flashes an animated first frame.
+ */
+export function applyInitialMotionPreference(): void {
+  if (typeof document === 'undefined') {
+    return;
+  }
+  const paused = readPausedPreference();
+  const reduced = getReducedMotionQuery()?.matches ?? false;
+  document.documentElement.dataset.motion = !paused && !reduced ? 'on' : 'off';
+  syncPageHiddenAttribute();
+}
+
 /**
  * Mirrors `nayumi-site` motion preferences (`nayumi-motion` in localStorage,
- * `prefers-reduced-motion: reduce`, and `html[data-motion="on"|"off"]`).
+ * `prefers-reduced-motion: reduce`, `html[data-motion="on"|"off"]`, and
+ * `html[data-page-hidden="true"|"false"]`).
  */
 export function useMotionPreference(): MotionPreferenceState {
   const [paused, setPaused] = useState<boolean>(() => readPausedPreference());
@@ -52,7 +73,7 @@ export function useMotionPreference(): MotionPreferenceState {
 
   const motionEnabled = !paused && !reducedByDevice;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.motion = motionEnabled ? 'on' : 'off';
     }
@@ -86,6 +107,10 @@ export function useMotionPreference(): MotionPreferenceState {
       }
     };
 
+    const handleVisibilityChange = () => {
+      syncPageHiddenAttribute();
+    };
+
     if (mediaQuery) {
       setReducedByDevice(mediaQuery.matches);
       if (typeof mediaQuery.addEventListener === 'function') {
@@ -93,8 +118,10 @@ export function useMotionPreference(): MotionPreferenceState {
       }
     }
 
+    syncPageHiddenAttribute();
     window.addEventListener('storage', handleStorage);
     window.addEventListener('pageshow', handlePageShow);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       if (mediaQuery && typeof mediaQuery.removeEventListener === 'function') {
@@ -102,6 +129,7 @@ export function useMotionPreference(): MotionPreferenceState {
       }
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener('pageshow', handlePageShow);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 

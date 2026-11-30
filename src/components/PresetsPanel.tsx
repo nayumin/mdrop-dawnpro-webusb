@@ -153,7 +153,7 @@ export function PresetsPanel({
         <div>
           <h2
             id="presets-heading"
-            className="text-base font-medium tracking-[-0.02em] text-ink"
+            className="text-xl font-medium tracking-[-0.025em] text-ink"
           >
             Sound profiles &amp; presets
           </h2>
@@ -172,7 +172,7 @@ export function PresetsPanel({
             Export JSON
           </button>
 
-          <label className="dp-btn dp-btn-secondary px-3 text-[13px]">
+          <label className="dp-btn dp-btn-secondary px-3 text-[13px] focus-within:outline-2 focus-within:outline-accent focus-within:outline-offset-2">
             <Upload className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
             <span>Import JSON</span>
             <input
@@ -196,7 +196,7 @@ export function PresetsPanel({
             placeholder="Preset name"
             disabled={controlsDisabled}
             aria-label="Preset name"
-            className="h-11 w-full min-w-0 flex-1 border border-line-strong bg-ground px-3.5 text-sm text-ink placeholder:text-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-11 min-h-[44px] w-full min-w-0 border border-line-strong bg-ground px-3.5 text-sm text-ink placeholder:text-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-40 sm:flex-1"
           />
           <button
             type="submit"

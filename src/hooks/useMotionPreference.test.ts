@@ -1,6 +1,10 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MOTION_STORAGE_KEY, useMotionPreference } from './useMotionPreference';
+import {
+  MOTION_STORAGE_KEY,
+  applyInitialMotionPreference,
+  useMotionPreference,
+} from './useMotionPreference';
 
 type MediaChangeListener = (event: MediaQueryListEvent) => void;
 
@@ -46,19 +50,28 @@ function installMatchMediaMock(initialMatches = false) {
 
 describe('useMotionPreference', () => {
   const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+  const originalHidden = Object.getOwnPropertyDescriptor(document, 'hidden');
 
   beforeEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
     delete document.documentElement.dataset.motion;
+    delete document.documentElement.dataset.pageHidden;
   });
 
   afterEach(() => {
+    cleanup();
     delete document.documentElement.dataset.motion;
+    delete document.documentElement.dataset.pageHidden;
     if (originalMatchMedia) {
       Object.defineProperty(window, 'matchMedia', originalMatchMedia);
     } else {
       delete (window as { matchMedia?: typeof window.matchMedia }).matchMedia;
+    }
+    if (originalHidden) {
+      Object.defineProperty(document, 'hidden', originalHidden);
+    } else {
+      delete (document as { hidden?: boolean }).hidden;
     }
   });
 
@@ -183,5 +196,44 @@ describe('useMotionPreference', () => {
 
     expect(result.current.motionEnabled).toBe(true);
     expect(document.documentElement.dataset.motion).toBe('on');
+  });
+
+  it('applies initial motion and hidden attributes synchronously before first render', () => {
+    installMatchMediaMock(false);
+    localStorage.setItem(MOTION_STORAGE_KEY, 'off');
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+
+    applyInitialMotionPreference();
+
+    expect(document.documentElement.dataset.motion).toBe('off');
+    expect(document.documentElement.dataset.pageHidden).toBe('true');
+  });
+
+  it('tracks document visibilitychange via data-page-hidden and removes listener on unmount', () => {
+    installMatchMediaMock(false);
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+
+    const { unmount } = renderHook(() => useMotionPreference());
+    expect(document.documentElement.dataset.pageHidden).toBe('false');
+
+    act(() => {
+      hidden = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(document.documentElement.dataset.pageHidden).toBe('true');
+
+    act(() => {
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(document.documentElement.dataset.pageHidden).toBe('false');
+
+    unmount();
+    act(() => {
+      hidden = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(document.documentElement.dataset.pageHidden).toBe('false');
   });
 });

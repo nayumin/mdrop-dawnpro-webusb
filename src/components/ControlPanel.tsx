@@ -78,7 +78,7 @@ export function QuickSwitchesPanel({
             <Gauge className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2
               id="gain-heading"
-              className="text-base font-medium tracking-[-0.02em] text-ink"
+              className="text-xl font-medium tracking-[-0.025em] text-ink"
             >
               Gain stage
             </h2>
@@ -86,7 +86,7 @@ export function QuickSwitchesPanel({
           <span className="font-mono text-xs whitespace-nowrap text-accent">{gain}</span>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5" role="group" aria-label="Gain mode">
+        <div className="mt-4 flex flex-wrap gap-2.5" role="group" aria-label="Gain mode">
           {GAIN_OPTIONS.map((option) => {
             const selected = gain === option;
             return (
@@ -96,10 +96,10 @@ export function QuickSwitchesPanel({
                 aria-pressed={selected}
                 disabled={disabled}
                 onClick={() => onGainChange(option)}
-                className={`min-h-[44px] cursor-pointer whitespace-nowrap border px-4 py-2.5 text-sm transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`min-h-[44px] min-w-[7.5rem] flex-1 cursor-pointer whitespace-nowrap border px-4 py-2.5 text-sm transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
                   selected
                     ? 'border-action bg-action font-semibold text-action-ink'
-                    : 'border-line-strong bg-ground font-medium text-muted hover:border-ink hover:text-ink'
+                    : 'border-line-strong bg-ground font-medium text-muted enabled:hover:border-ink enabled:hover:text-ink'
                 }`}
               >
                 {option} Gain
@@ -119,7 +119,7 @@ export function QuickSwitchesPanel({
             <Lightbulb className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2
               id="led-heading"
-              className="text-base font-medium tracking-[-0.02em] text-ink"
+              className="text-xl font-medium tracking-[-0.025em] text-ink"
             >
               LED status
             </h2>
@@ -152,7 +152,7 @@ export function QuickSwitchesPanel({
                 className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap border px-3 py-2.5 text-[13px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
                   selected
                     ? 'border-action bg-action font-semibold text-action-ink'
-                    : 'border-line-strong bg-ground font-medium text-muted hover:border-ink hover:text-ink'
+                    : 'border-line-strong bg-ground font-medium text-muted enabled:hover:border-ink enabled:hover:text-ink'
                 }`}
               >
                 <span
@@ -182,7 +182,7 @@ export function FilterPanel({ filter, disabled, onFilterChange }: FilterPanelPro
           <Sliders className="h-4 w-4 text-accent" aria-hidden="true" />
           <h2
             id="filter-heading"
-            className="text-base font-medium tracking-[-0.02em] text-ink"
+            className="text-xl font-medium tracking-[-0.025em] text-ink"
           >
             DAC digital filter
           </h2>
@@ -207,7 +207,7 @@ export function FilterPanel({ filter, disabled, onFilterChange }: FilterPanelPro
                 className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-4 border-l-2 px-3.5 py-3 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
                   selected
                     ? 'border-accent bg-ground text-ink'
-                    : 'border-transparent text-ink hover:bg-ground/60'
+                    : 'border-transparent text-ink enabled:hover:bg-ground/60'
                 }`}
               >
                 <div className="min-w-0">

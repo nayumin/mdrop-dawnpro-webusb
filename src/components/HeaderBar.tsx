@@ -56,14 +56,14 @@ export function HeaderBar({
         </a>
 
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="inline-flex min-h-[44px] items-baseline gap-2 whitespace-nowrap tracking-[-0.035em]">
+          <div className="inline-flex items-baseline gap-2 whitespace-nowrap tracking-[-0.035em]">
             <strong className="text-xl font-bold text-ink">nayumi</strong>
             <span className="text-base text-muted">/ dawnpro</span>
           </div>
 
           <span className="hidden h-4 w-px bg-line sm:inline-block" aria-hidden="true" />
 
-          <h1 className="text-base font-medium tracking-[-0.02em] text-ink">DawnPro Web</h1>
+          <h1 className="text-xl font-medium tracking-[-0.025em] text-ink">DawnPro Web</h1>
 
           <div
             className={`inline-flex items-center gap-2 border border-line bg-surface px-2.5 py-1 font-mono text-xs ${statusMeta.textClass}`}

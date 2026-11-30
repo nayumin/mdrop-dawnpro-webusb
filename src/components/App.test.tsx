@@ -32,11 +32,13 @@ describe('App integration', () => {
     localStorage.clear();
     localStorage.setItem(DISCLAIMER_STORAGE_KEY, '1');
     delete document.documentElement.dataset.motion;
+    delete document.documentElement.dataset.pageHidden;
   });
 
   afterEach(() => {
     cleanup();
     delete document.documentElement.dataset.motion;
+    delete document.documentElement.dataset.pageHidden;
     if (originalClipboardDescriptor) {
       Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
     } else {
@@ -684,5 +686,36 @@ describe('App integration', () => {
 
     const presetInput = screen.getByPlaceholderText(/preset name/i);
     expect(presetInput.className).toContain('min-w-0');
+    expect(presetInput.className).toContain('min-h-[44px]');
+    expect(presetInput.className).toContain('sm:flex-1');
+    expect(presetInput.className.split(/\s+/)).not.toContain('flex-1');
+  });
+
+  it('preserves Import JSON focus-within ring, wrapping Gain group, and enabled-only hover styles', async () => {
+    const fakeDevice = createFakeDevice();
+    const mock = new MockDawnProTransport({ gain: 'Low', led: 'On' });
+    render(
+      <App
+        usbOverride={createFakeUsb([fakeDevice])}
+        createTransport={() => mock}
+        delayMs={0}
+      />
+    );
+    await waitFor(() => expect(screen.getByText('Connected')).toBeInTheDocument());
+
+    const importLabel = screen.getByLabelText(/import json/i).closest('label');
+    expect(importLabel?.className).toContain('focus-within:outline-2');
+
+    const gainGroup = screen.getByRole('group', { name: /gain mode/i });
+    expect(gainGroup.className).toContain('flex-wrap');
+
+    const highGainButton = screen.getByRole('button', { name: /high gain/i });
+    expect(highGainButton.className).toContain('enabled:hover:border-ink');
+
+    const ledOffButton = screen.getByRole('button', { name: /^Off$/i });
+    expect(ledOffButton.className).toContain('enabled:hover:border-ink');
+
+    const nosFilterButton = screen.getByRole('button', { name: /Non-Oversampling/i });
+    expect(nosFilterButton.className).toContain('enabled:hover:bg-ground/60');
   });
 });
